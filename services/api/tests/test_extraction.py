@@ -25,6 +25,42 @@ def test_patient_name_stops_before_adjacent_field():
     assert next(f.normalized_value for f in fields if f.field_name == "patient_name") == "Jane Doe"
 
 
+@pytest.mark.parametrize("label", [
+    "Patient name", "Patien", "Help seeker", "Help seekeer", "Beneficiary",
+    "Name", "Nom du patient", "Client name", "Patient full name", "Pt.",
+])
+def test_patient_aliases(label):
+    fields, *_ = extract_fields(TextDocument("aliases", f"{label}: Jane Doe\nTotal: Rs 500.00"))
+    patient = next(f for f in fields if f.field_name == "patient_name")
+    assert patient.normalized_value == "Jane Doe"
+    if label == "Name":
+        assert patient.confidence <= 0.65
+
+
+@pytest.mark.parametrize("label", [
+    "Total", "Sum", "Sum total", "Amount", "Amt", "Amount due",
+    "Net payable", "Montant total", "Somme totale", "Grand   total",
+])
+def test_total_aliases(label):
+    _, amount, *_ = extract_fields(TextDocument("aliases", f"{label} = Rs 1250.00"))
+    assert amount == "1250.00"
+
+
+def test_grand_total_wins_over_ambiguous_amount_and_tax():
+    _, amount, *_ = extract_fields(TextDocument("tax", "Amount: Rs 100.00\nVAT: Rs 15.00\nSum total: Rs 115.00"))
+    assert amount == "115.00"
+
+
+def test_doctor_name_is_not_used_as_generic_patient_name():
+    fields, *_ = extract_fields(TextDocument("doctor", "Doctor name: John Smith\nName: John Smith\nTotal: Rs 500.00"))
+    assert not any(f.field_name == "patient_name" for f in fields)
+
+
+def test_tax_only_label_is_not_an_amount_alias():
+    _, amount, *_ = extract_fields(TextDocument("tax", "Amount VAT: 15"))
+    assert amount is None
+
+
 def test_invoice_fields_are_extracted_from_document_content() -> None:
     text = """Vacoa Family Practice
 FACTURE / INVOICE

@@ -72,6 +72,14 @@ DOCUMENT_RULES = (
     ),
 )
 
+TOTAL_LABELS = (
+    "Invoice total", "Grand total", "Sum total", "Total amount payable",
+    "Total amount", "Total payable", "Net amount", "Net payable",
+    "Amount payable", "Amount due", "Total due", "Montant total",
+    "Total à payer", "Total a payer", "Somme totale", "Total", "Sum",
+    "Amount", "Amt", "Montant", "Somme",
+)
+
 FIELD_SPECS = (
     (
         "patient_name",
@@ -84,6 +92,12 @@ FIELD_SPECS = (
             "Mr/Mrs/Miss",
             "Nom du patient",
             "Patient's name",
+            "Patient full name", "Name of patient", "Patient Name/Nom",
+            "Patien name", "Patien", "Pt name", "Pt.",
+            "Help seeker name", "Help seeker", "Help seekeer",
+            "Care recipient", "Beneficiary name", "Beneficiary",
+            "Client name", "Client", "Nom et prénom", "Nom et prenom",
+            "Nom du malade", "Nom", "Full name", "Name",
         ),
         0.96,
         False,
@@ -94,7 +108,7 @@ FIELD_SPECS = (
         0.94,
         False,
     ),
-    ("provider_name", ("Provider name", "Provider", "Facility"), 0.90, False),
+    ("provider_name", ("Provider name", "Provider", "Facility", "Hospital name", "Clinic name", "Doctor name", "Doctor", "Médecin", "Medecin", "Établissement"), 0.90, False),
     (
         "invoice_number",
         (
@@ -115,7 +129,7 @@ FIELD_SPECS = (
     ),
     (
         "invoice_total",
-        ("Invoice total", "Total amount", "Grand total", "Total"),
+        TOTAL_LABELS,
         0.93,
         True,
     ),
@@ -125,10 +139,7 @@ FIELD_SPECS = (
             "Claimed amount",
             "Claim amount",
             "Amount claimed",
-            "Invoice total",
-            "Grand total",
-            "Total",
-        ),
+        ) + TOTAL_LABELS,
         0.92,
         True,
     ),
@@ -139,7 +150,7 @@ MONEY_PATTERN = re.compile(
     re.I,
 )
 TOTAL_CONTEXT = re.compile(
-    r"\b(total|payable|due|reimburs(?:e|ement)|claim(?:ed)?|net\s+amount|settlement|sum\s+of\s+shillings)\b",
+    r"\b(total|payable|due|reimburs(?:e|ement)|claim(?:ed)?|net\s+amount|settlement|sum|montant|somme)\b",
     re.I,
 )
 NON_AMOUNT_CONTEXT = re.compile(
@@ -188,8 +199,9 @@ def detected_currency(text: str) -> str | None:
 
 def after_label(text: str, labels: tuple[str, ...]) -> str | None:
     for label in labels:
+        label_pattern = r"[ \t]+".join(re.escape(part) for part in label.split())
         pattern = re.compile(
-            rf"(?:^|\n)[ \t]*{re.escape(label)}(?![\w])[ \t]*(?::|-|\.{{2,}})?[ \t]*(?:\n[ \t]*)?([^\n]+)",
+            rf"(?:^|\n)[ \t]*{label_pattern}(?![\w])[ \t]*(?::|=|-|\.{{2,}})?[ \t]*(?:\n[ \t]*)?([^\n]+)",
             re.I | re.M,
         )
         match = pattern.search(text)
@@ -208,6 +220,8 @@ def patient_candidate(raw: str | None) -> str | None:
         raw, maxsplit=1, flags=re.I,
     )[0].strip()
     if re.search(r"\b(?:hospital|clinic|centre|center|pharmacy|laboratory|doctor|provider|facility)\b|^Dr\.?\s", raw, re.I):
+        return None
+    if re.match(r"(?:name|number|no\.?|id|ref|age)\b", raw, re.I):
         return None
     if ':' in raw or not re.search(r"[^\W\d_]", raw, re.UNICODE):
         return None
@@ -288,7 +302,25 @@ def extract_fields(
 ) -> tuple[list[ExtractedValue], str | None, str | None, int]:
     fields: list[ExtractedValue] = []
     for name, labels, confidence, monetary in FIELD_SPECS:
-        raw = after_label(doc.text, labels)
+        raw = None
+        # Validate each candidate before falling back to a less specific alias.
+        ordered_labels = sorted(labels, key=len, reverse=True) if name == "patient_name" else labels
+        for label in ordered_labels:
+            candidate = after_label(doc.text, (label,))
+            if name == "patient_name":
+                candidate = patient_candidate(candidate)
+                provider = after_label(doc.text, ("Doctor name", "Doctor", "Provider name", "Provider", "Facility"))
+                if candidate and provider and candidate.casefold() == provider.casefold():
+                    candidate = None
+            if monetary and candidate:
+                # A short alias must not consume "Amount VAT", "Total tax", etc.
+                if not re.match(r"(?:MUR|USD|EUR|GBP|UGX|KES|TZS|Rs\.?|Shs\.?)?\s*\d", candidate, re.I):
+                    candidate = None
+            if candidate:
+                raw = candidate
+                if label in {"Name", "Full name", "Nom", "Amount", "Amt", "Sum", "Somme", "Montant"}:
+                    confidence = min(confidence, 0.65)
+                break
         if name == "patient_name":
             raw = patient_candidate(raw)
         normalized = normalize_money(raw) if monetary else raw
