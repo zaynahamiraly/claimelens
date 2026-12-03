@@ -26,21 +26,22 @@ def _engine():
 
 
 def extract_image(content: bytes) -> tuple[str, str, float]:
-    from PIL import Image, UnidentifiedImageError
+    from PIL import Image, ImageOps, UnidentifiedImageError
     from io import BytesIO
 
     try:
         with Image.open(BytesIO(content)) as source:
             if source.width * source.height > 25_000_000:
                 raise ValueError('This image is too large. Use an image under 25 megapixels.')
+            # Phone photos often store rotation as metadata rather than pixels.
+            # Decode once and apply it before supplying BGR pixels to Paddle.
+            oriented = ImageOps.exif_transpose(source).convert("RGB")
     except (UnidentifiedImageError, Image.DecompressionBombError) as exc:
         raise ValueError('The image could not be decoded. Upload a JPEG or PNG image.') from exc
     import cv2
     import numpy as np
 
-    image = cv2.imdecode(np.frombuffer(content, dtype=np.uint8), cv2.IMREAD_COLOR)
-    if image is None:
-        raise ValueError("The image could not be decoded. Upload a JPEG or PNG image.")
+    image = cv2.cvtColor(np.asarray(oriented), cv2.COLOR_RGB2BGR)
     # A cached Paddle predictor must not be used by concurrent processing threads.
     with _inference_lock:
         results = list(_engine().predict(image))

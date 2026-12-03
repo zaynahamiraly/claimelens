@@ -6,6 +6,23 @@ from app.extraction import (
     normalize_money,
 )
 from app.routers.claims import valid_signature
+import pytest
+
+
+@pytest.mark.parametrize("text", [
+    "Name: Central Hospital\nTotal: Rs 500.00",
+    "Patient name:\nProvider: Central Hospital\nTotal: Rs 500.00",
+    "Patient name: Dr Smith\nTotal: Rs 500.00",
+    "Patient number: 12345\nName: Doctor Smith",
+])
+def test_provider_or_other_label_is_not_a_patient(text):
+    fields, *_ = extract_fields(TextDocument("photo", text))
+    assert not any(field.field_name == "patient_name" for field in fields)
+
+
+def test_patient_name_stops_before_adjacent_field():
+    fields, *_ = extract_fields(TextDocument("scan", "Patient name: Jane Doe Date: 01/12/2026"))
+    assert next(f.normalized_value for f in fields if f.field_name == "patient_name") == "Jane Doe"
 
 
 def test_invoice_fields_are_extracted_from_document_content() -> None:

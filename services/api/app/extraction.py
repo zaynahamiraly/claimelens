@@ -82,7 +82,8 @@ FIELD_SPECS = (
             "Patient",
             "Received with thanks from",
             "Mr/Mrs/Miss",
-            "Name",
+            "Nom du patient",
+            "Patient's name",
         ),
         0.96,
         False,
@@ -188,13 +189,29 @@ def detected_currency(text: str) -> str | None:
 def after_label(text: str, labels: tuple[str, ...]) -> str | None:
     for label in labels:
         pattern = re.compile(
-            rf"(?:^|\n)\s*{re.escape(label)}\s*(?::|-|\.{{2,}})?\s*(?:\n\s*)?([^\n]+)",
+            rf"(?:^|\n)[ \t]*{re.escape(label)}(?![\w])[ \t]*(?::|-|\.{{2,}})?[ \t]*(?:\n[ \t]*)?([^\n]+)",
             re.I | re.M,
         )
         match = pattern.search(text)
         if match and match.group(1).strip():
             return match.group(1).strip()
     return None
+
+
+def patient_candidate(raw: str | None) -> str | None:
+    """Abstain when a patient label points to a provider or another field."""
+    if not raw:
+        return None
+    # A line can contain several labelled fields in a PDF or photographed form.
+    raw = re.split(
+        r"\s+(?=(?:date|dob|age|gender|sex|provider|doctor|invoice|member|policy|address)\s*:)",
+        raw, maxsplit=1, flags=re.I,
+    )[0].strip()
+    if re.search(r"\b(?:hospital|clinic|centre|center|pharmacy|laboratory|doctor|provider|facility)\b|^Dr\.?\s", raw, re.I):
+        return None
+    if ':' in raw or not re.search(r"[^\W\d_]", raw, re.UNICODE):
+        return None
+    return raw
 
 
 def provider_from_heading(text: str) -> str | None:
@@ -272,6 +289,8 @@ def extract_fields(
     fields: list[ExtractedValue] = []
     for name, labels, confidence, monetary in FIELD_SPECS:
         raw = after_label(doc.text, labels)
+        if name == "patient_name":
+            raw = patient_candidate(raw)
         normalized = normalize_money(raw) if monetary else raw
         if raw and normalized:
             fields.append(

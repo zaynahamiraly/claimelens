@@ -45,6 +45,22 @@ def test_invalid_image_does_not_initialize_models(monkeypatch):
         ocr.extract_image(b"not an image")
 
 
+def test_photo_exif_rotation_is_applied_before_recognition(monkeypatch):
+    output = io.BytesIO()
+    photo = Image.new("RGB", (120, 80), "white")
+    exif = photo.getexif()
+    exif[274] = 6
+    photo.save(output, "JPEG", exif=exif)
+
+    class Engine:
+        def predict(self, image):
+            assert image.shape == (120, 80, 3)
+            yield {"rec_texts": ["Patient name: Jane Doe"], "rec_scores": [0.8]}
+
+    monkeypatch.setattr(ocr, "_engine", lambda: Engine())
+    assert "Jane Doe" in ocr.extract_image(output.getvalue())[0]
+
+
 def test_scanned_pdf_routes_to_paddle(monkeypatch):
     import pymupdf
 
