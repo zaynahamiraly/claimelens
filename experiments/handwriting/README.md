@@ -37,10 +37,12 @@ The console only prints sample numbers and match status.
 ## Dataset preparation and local training
 
 The private working dataset is stored under the developer's local ClaimLens
-runtime directory, not this repository. It currently contains eight labelled
-field candidates from four photographs representing three documents. Two photos
-are duplicates of the same dental document. Conservative provider-based writer
-grouping yields two groups; the actual writer identities need confirmation.
+runtime directory, not this repository. It currently contains eleven labelled
+field candidates from six photographs representing four documents. Two photos
+are duplicates of the same dental document. Grouping also keeps two versions
+of another prescription together; the newer
+photo contains an added handwritten total. Conservative provider-based writer
+grouping yields three groups; the actual writer identities need confirmation.
 
 Training manifests also require `id`, `document_id`, `writer_group`,
 `crop_verified` and `label_verified` on every row. `expected` is the verbatim
@@ -71,12 +73,59 @@ model and candidate on the same untouched test partition before considering any
 production change. Field-wise exact match matters in addition to loss. Split
 counts and timing must be reported alongside results.
 
-Current data does **not** meet the training guard. Full optimization has not been
-run, and the optimizer path has only a syntax check; automated checks cover
-group leakage, review requirements and rejection of insufficient datasets.
-The private crops have been inspected, but three name-line transcriptions still
+Current data does **not** meet the normal training guard. An explicitly flagged
+`--exploratory` mode permits at least three groups and nonempty splits with
+incomplete field coverage. It retains review and leakage checks and marks the
+result as not ready for deployment. A five-epoch CPU trial has run successfully:
+three training lines from one document, two total crops from duplicate photos
+of a second document for validation, and one name crop from a third document
+for a held-out test. Baseline and fine-tuned models both failed the test name's
+literal exact match in original/contrast variants. These variants are not two
+independent test documents. This trial supplies no evidence of improved medical
+handwriting accuracy, and its checkpoint has not been enabled in the API.
+On the subsequently supplied version of the held-out prescription, baseline
+TrOCR read the isolated numeric total correctly in its original variant, but
+failed its name and contrast-variant total. The fine-tuned checkpoint failed both
+fields. This is a manual-crop test, not automatic whole-document extraction.
+
+Automated checks cover group leakage, review requirements and rejection of
+insufficient datasets. The private crops have been inspected, but three name-line transcriptions still
 require clarification of literal wording/order. None of the experimental scripts
 modifies the active API model or deploys a checkpoint automatically.
+
+## Public training data
+
+`fetch_rimes.py PRIVATE_DIRECTORY` downloads the official RIMES 2011 line
+release from Zenodo, checks its size and publisher checksum, and saves source
+metadata and provenance outside Git. This French correspondence dataset has
+public line transcriptions and supplied train/validation/test partitions. Its
+licence is **CC-BY-NC-4.0**: use for non-commercial dissertation research;
+commercial deployment requires a separate licence review. It is not a medical
+prescription dataset. Preserve the official partitions and report medical tests
+separately. Public data has not yet been used for fine-tuning in this experiment.
+
+The official archive was downloaded and its published checksum and ZIP CRCs
+verified on 7 December 2026. `export_rimes.py ARCHIVE NEW_PRIVATE_DIRECTORY
+--limit 8` prepares a bounded sample from each official partition without
+extracting arbitrary archive paths. Its manifest is a **public line benchmark**,
+not a medical-field training manifest; it does not invent patient/date/total
+labels or writer identities for correspondence text.
+
+On eight sampled official validation lines, baseline TrOCR small produced one
+literal exact match and character error rate 0.2350, both with original and
+autocontrast inputs. Mean inference time was 0.87 and 0.82 seconds respectively,
+excluding initialization. The public test subset has not been evaluated. These
+small validation results do not estimate medical-document accuracy.
+
+`score_report.py PRIVATE_REPORT` computes per-field/per-variant exact matches
+and character error rate without printing names or document text. Character
+errors use Unicode NFC and Levenshtein distance; exact match ignores case and
+outer whitespace. No guessed digit substitutions are applied.
+
+Source and attribution: E. Grosicki, H. El-Abed, R. Messina / Mitek Systems,
+[ICDAR 2011 French Handwriting Recognition Competition — line snippets](https://zenodo.org/records/10805048).
+IAM is another English handwriting source, but its official registration/access
+requirements must be completed rather than bypassed using unverified mirrors.
 
 These are **manually cropped recognition tests**, not end-to-end app accuracy.
 A good result would still require automatic field localization, confidence and

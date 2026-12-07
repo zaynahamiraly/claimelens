@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 import random
+from collections import Counter
 
 from dataset import FIELDS, audit
 
@@ -13,13 +14,16 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--model", default="microsoft/trocr-small-handwritten")
     parser.add_argument("--epochs", type=int, choices=range(1, 11), default=3)
+    parser.add_argument("--exploratory", action="store_true", help="Tiny-data experiment only; never evidence of deployment readiness")
     args = parser.parse_args()
     rows = json.loads(args.manifest.read_text(encoding="utf-8"))
     summary = audit(rows, args.manifest.parent)
-    if summary["writer_groups"] < 10 or summary["unreviewed_crops"] or summary["unreviewed_labels"]:
-        parser.error("Need at least 10 independent writer groups and visually verified crops. This is an experimental guard, not an accuracy guarantee.")
+    minimum = 3 if args.exploratory else 10
+    if summary["writer_groups"] < minimum or summary["unreviewed_crops"] or summary["unreviewed_labels"]:
+        parser.error(f"Need at least {minimum} independent writer groups and visually verified crops/transcriptions. This is an experimental guard, not an accuracy guarantee.")
     for split in ["train", "validation", "test"]:
-        if {row["field"] for row in rows if row.get("split") == split} != FIELDS:
+        available = {row["field"] for row in rows if row.get("split") == split}
+        if not available or (not args.exploratory and available != FIELDS):
             parser.error("Each split must contain every field type")
     if args.output.exists():
         parser.error("Use a new private output directory")
@@ -35,6 +39,11 @@ def main():
     local_safe = any(Path(args.model).glob("*.safetensors"))
     model = VisionEncoderDecoderModel.from_pretrained(args.model, use_safetensors=local_safe)
     model.config.pad_token_id = processor.tokenizer.pad_token_id
+    model.config.decoder_start_token_id = (
+        model.generation_config.decoder_start_token_id
+        if model.generation_config.decoder_start_token_id is not None
+        else processor.tokenizer.cls_token_id
+    )
     optimizer = torch.optim.AdamW(model.parameters(), lr=5e-6)
 
     def inputs(row):
@@ -77,7 +86,8 @@ def main():
             best = val_loss
             model.save_pretrained(args.output/"best", safe_serialization=True)
             processor.save_pretrained(args.output/"best")
-        (args.output/"training-summary.json").write_text(json.dumps(dict(base_model=args.model, seed=42, dataset=summary, history=history, deployed=False), indent=2), encoding="utf-8")
+        (args.output/"training-summary.json").write_text(json.dumps(dict(base_model=args.model, seed=42, dataset=summary, history=history, exploratory=args.exploratory, deployment_ready=False, deployed=False,
+             split_fields={s: dict(Counter(row['field'] for row in rows if row['split']==s)) for s in ['train','validation','test']}), indent=2), encoding="utf-8")
 
 
 if __name__ == "__main__":

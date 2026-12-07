@@ -51,7 +51,8 @@ def test_audit_rejects_duplicate_photo_across_writers(tmp_path):
         dataset.audit(rows(2), tmp_path)
 
 
-def test_training_refuses_tiny_dataset_before_loading_model(tmp_path):
+@pytest.mark.parametrize("extra", [[], ["--exploratory"]])
+def test_training_refuses_tiny_dataset_before_loading_model(tmp_path, extra):
     from PIL import Image
     values = rows(2)
     for i in range(2):
@@ -61,7 +62,7 @@ def test_training_refuses_tiny_dataset_before_loading_model(tmp_path):
     manifest = tmp_path/"manifest.json"
     manifest.write_text(json.dumps(values), encoding="utf-8")
     output = tmp_path/"model"
-    result = subprocess.run([sys.executable, str(Path(__file__).with_name("train_lines.py")), str(manifest), str(output)], capture_output=True, text=True)
+    result = subprocess.run([sys.executable, str(Path(__file__).with_name("train_lines.py")), str(manifest), str(output), *extra], capture_output=True, text=True)
     assert result.returncode == 2
     assert "independent writer" in result.stderr
     assert not output.exists()
