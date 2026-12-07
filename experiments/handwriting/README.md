@@ -160,3 +160,11 @@ benchmark with `--model PRIVATE_DIRECTORY --precision float32`. Explicit
 The Base comparison improved some manually cropped amounts but did not recover
 full names or the date. No production OCR change was made. See the
 [measured comparison and limits](pretrained-base-2026-12-07.md).
+
+## Automatic region experiment
+
+`detect_amount_regions.py` uses Paddle's recognized total labels and polygons
+on complete photos. `recognize_amount_regions.py` evaluates the resulting line
+and whitespace-separated value crops with Base. It preserves strict abstentions,
+conflicts, and uncorroborated candidates requiring review. It does not change
+the API or client app. See [the results and reproduction commands](automatic-amounts-2026-12-07.md).
