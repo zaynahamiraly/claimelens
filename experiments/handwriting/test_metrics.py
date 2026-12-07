@@ -26,3 +26,16 @@ def test_aggregate_weights_by_characters_and_skips_unlabelled_rows():
     assert summary["exact_matches"] == 1
     assert summary["character_error_rate"] == 1/7
     assert summary["mean_seconds"] == 2
+
+
+def test_date_formatting_can_match_without_inventing_digits():
+    assert metrics.field_value("date", "20.03.26") == metrics.field_value("date", "20/03/2026")
+    assert metrics.field_value("date", "Z0/03/26") is None
+    assert metrics.field_value("date", "31/02/26") is None
+
+
+def test_amount_formatting_does_not_repair_handwriting_characters():
+    assert metrics.field_value("total", "Rs 1,300") == metrics.field_value("total", "1300.00")
+    assert metrics.field_value("total", "5OO") is None
+    assert metrics.field_value("total", "-500") is None
+    assert metrics.field_value("total", "USD 500") is None

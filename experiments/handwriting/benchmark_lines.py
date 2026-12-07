@@ -14,6 +14,8 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--model", default="microsoft/trocr-small-handwritten")
     parser.add_argument("--split", choices=["train", "validation", "test"])
+    parser.add_argument("--precision", choices=["float32", "float16"], default="float32",
+                        help="Explicit inference precision; record it when comparing models")
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Choose a new private output file; existing reports are not overwritten.")
@@ -29,7 +31,8 @@ def main():
     torch.set_num_threads(4)
     processor = TrOCRProcessor.from_pretrained(args.model)
     local_safe = any(Path(args.model).glob("*.safetensors"))
-    model = VisionEncoderDecoderModel.from_pretrained(args.model, use_safetensors=local_safe)
+    dtype = getattr(torch, args.precision)
+    model = VisionEncoderDecoderModel.from_pretrained(args.model, use_safetensors=local_safe, torch_dtype=dtype)
     model.eval()
     report = []
     for index, row in enumerate(rows):
@@ -42,7 +45,7 @@ def main():
             crop = image.crop((left, top, right, bottom))
         for variant, pixels in [("original", crop), ("contrast", ImageOps.autocontrast(ImageOps.grayscale(crop)).convert("RGB"))]:
             start = time.monotonic()
-            inputs = processor(images=pixels, return_tensors="pt").pixel_values
+            inputs = processor(images=pixels, return_tensors="pt").pixel_values.to(dtype=dtype)
             with torch.inference_mode():
                 ids = model.generate(inputs, max_new_tokens=64, num_beams=3)
             text = processor.batch_decode(ids, skip_special_tokens=True)[0]
@@ -54,7 +57,7 @@ def main():
             # Keep names and medical contents out of console output.
             print(f"sample={index} variant={variant} exact={exact}", flush=True)
     with args.output.open("x", encoding="utf-8") as target:
-        json.dump(dict(model=args.model, manual_crops=True, results=report), target, indent=2)
+        json.dump(dict(model=args.model, precision=args.precision, manual_crops=True, results=report), target, indent=2)
 
 
 if __name__ == "__main__":

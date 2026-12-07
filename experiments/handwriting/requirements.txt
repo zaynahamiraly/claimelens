@@ -3,3 +3,4 @@
 transformers==4.57.6
 sentencepiece==0.2.3
 protobuf==7.36.2
+requests==2.34.2

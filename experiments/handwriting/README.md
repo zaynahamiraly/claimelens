@@ -148,3 +148,15 @@ preprocessing or larger Paddle model has been enabled by default.
 
 TrOCR is intended for single-line handwritten images, rather than whole pages.
 See the [Microsoft model card](https://huggingface.co/microsoft/trocr-small-handwritten).
+
+## Larger pretrained candidate
+
+`fetch_trocr_base.py NEW_PRIVATE_DIRECTORY` downloads Microsoft's Base safetensors
+checkpoint with a pinned revision and publisher SHA256 verification. It uses
+four concurrent range requests and keeps weights outside Git. Run the existing
+benchmark with `--model PRIVATE_DIRECTORY --precision float32`. Explicit
+`--precision float16` is available, but it was much slower on this laptop.
+
+The Base comparison improved some manually cropped amounts but did not recover
+full names or the date. No production OCR change was made. See the
+[measured comparison and limits](pretrained-base-2026-12-07.md).
