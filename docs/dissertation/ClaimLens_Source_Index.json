@@ -195,13 +195,14 @@
   },
   {
     "path": "mobile/claimlens_mobile/lib/screens/extracted_info_screen.dart",
-    "lines": 493,
-    "sha256": "302b08d5da3f8737932eb4fd13d625d26393e3b8d75e25273d39f0989ef3e20d",
+    "lines": 585,
+    "sha256": "a7da7f5616e6b0edcd33b7b3494a13fb2dc3dd400fcc860b55ff7d5fe4b26bf2",
     "symbols": [
-      "`ExtractedInfoScreen`: L11",
-      "`_ExtractedInfoScreenState`: L18",
-      "`_ConfidenceField`: L299",
-      "`_DocumentEditor`: L323"
+      "`ExtractedInfoScreen`: L12",
+      "`_ExtractedInfoScreenState`: L19",
+      "`_ConfidenceField`: L337",
+      "`_SourceReadings`: L361",
+      "`_DocumentEditor`: L406"
     ]
   },
   {
@@ -302,11 +303,11 @@
   },
   {
     "path": "mobile/claimlens_mobile/lib/screens/staff_review_screen.dart",
-    "lines": 233,
-    "sha256": "7309e08e0c9fd5ca98604fff66589d4f83e968872c76c7bbf63964c97cf09642",
+    "lines": 262,
+    "sha256": "470d7d339d59a070293533acf1dd5d682a45f4711cba7e2da2092d1409e6095a",
     "symbols": [
-      "`StaffReviewScreen`: L7",
-      "`_StaffReviewScreenState`: L14"
+      "`StaffReviewScreen`: L8",
+      "`_StaffReviewScreenState`: L15"
     ]
   },
   {
@@ -385,6 +386,12 @@
     ]
   },
   {
+    "path": "mobile/claimlens_mobile/lib/widgets/ocr_review_hint.dart",
+    "lines": 14,
+    "sha256": "9045d454007c822da31a1a251fa3a9751d95faee5a143331441da65711602e11",
+    "symbols": []
+  },
+  {
     "path": "mobile/claimlens_mobile/lib/widgets/session_guard.dart",
     "lines": 157,
     "sha256": "2a4b75bf1876450d446110ae0a8ab71b2cbb34a3e69defeaad71e6af5c2dc52f",
@@ -438,12 +445,13 @@
   },
   {
     "path": "services/api/app/config.py",
-    "lines": 41,
-    "sha256": "0c5109287eabe5ae32c0eec6cc95f4f885265322064f4aeaad13c86891647434",
+    "lines": 49,
+    "sha256": "22ca57d15c932c30d4b1ac0f189320d07d0bbdc38d34a5869910b87e27c64e7d",
     "symbols": [
-      "`Settings`: L15\u2013L36",
-      "`get_settings`: L40\u2013L41",
-      "`cors_origins`: L33\u2013L36"
+      "`Settings`: L15\u2013L40",
+      "`get_settings`: L44\u2013L45",
+      "`maintenance_mode`: L48\u2013L49",
+      "`cors_origins`: L37\u2013L40"
     ]
   },
   {
@@ -469,18 +477,20 @@
   },
   {
     "path": "services/api/app/extraction.py",
-    "lines": 331,
-    "sha256": "00cc3d86e352443360916863a016a72794e1985d5502b4a2702ee28eeb42693e",
+    "lines": 417,
+    "sha256": "b6e9d1d43ae827f66a7c08ba7e201156a69d2d41cdc3801ac1f4fdc75871d0f4",
     "symbols": [
-      "`TextDocument`: L9\u2013L13",
-      "`ExtractedValue`: L17\u2013L24",
-      "`classify_document`: L149\u2013L153",
-      "`normalize_money`: L156\u2013L168",
-      "`detected_currency`: L171\u2013L185",
-      "`after_label`: L188\u2013L197",
-      "`provider_from_heading`: L200\u2013L232",
-      "`ranked_amount`: L235\u2013L266",
-      "`extract_fields`: L269\u2013L331"
+      "`TextDocument`: L10\u2013L14",
+      "`ExtractedValue`: L18\u2013L25",
+      "`classify_document`: L162\u2013L166",
+      "`normalize_money`: L169\u2013L181",
+      "`detected_currency`: L184\u2013L198",
+      "`after_label`: L201\u2013L211",
+      "`patient_candidate`: L214\u2013L229",
+      "`provider_from_heading`: L232\u2013L269",
+      "`ranked_amount`: L272\u2013L303",
+      "`valid_service_date`: L306\u2013L324",
+      "`extract_fields`: L327\u2013L417"
     ]
   },
   {
@@ -513,11 +523,11 @@
   },
   {
     "path": "services/api/app/hardening.py",
-    "lines": 70,
-    "sha256": "0c986b0a976aa570dedb2ae7643ccb53290287e0faf44b7265e7043877a666d6",
+    "lines": 76,
+    "sha256": "ca9975cf5b44aa1936623e8c6cd830ce1aee8d8ae1997568963362574cb72a69",
     "symbols": [
       "`consume`: L14\u2013L33",
-      "`security_defaults`: L36\u2013L70"
+      "`security_defaults`: L36\u2013L76"
     ]
   },
   {
@@ -536,7 +546,7 @@
   {
     "path": "services/api/app/main.py",
     "lines": 99,
-    "sha256": "651370312a46157e4fbdce6047dd61f7699e8ba4faabcd3eadee3f24ada3c932",
+    "sha256": "0bdf010c6a841ace1ac6ae970ae244cc161c8ad84d78645d72842b5b69904af7",
     "symbols": [
       "`lifespan`: L24\u2013L47",
       "`validation_error`: L60\u2013L62",
@@ -546,11 +556,11 @@
   },
   {
     "path": "services/api/app/ocr.py",
-    "lines": 54,
-    "sha256": "690bdcec6ec672a25fa449775fd07741e427ffd6f67ac034829e69e5183e2638",
+    "lines": 55,
+    "sha256": "bd38442ab916fe4dce74040c47bcb0e73a2451d967fd0a90568bd711b136dc78",
     "symbols": [
       "`_engine`: L13\u2013L25",
-      "`extract_image`: L28\u2013L54"
+      "`extract_image`: L28\u2013L55"
     ]
   },
   {
@@ -767,10 +777,10 @@
   },
   {
     "path": "services/api/app/serve.py",
-    "lines": 24,
-    "sha256": "bcb29a8e265c85cabc38886980b3ec81f6dab179603f08d12925e1db8c8772de",
+    "lines": 26,
+    "sha256": "82c9814b4b996aa26725c3e60e4d23513154cd5c386743db67d0b53123ce92a9",
     "symbols": [
-      "`main`: L11\u2013L20"
+      "`main`: L12\u2013L22"
     ]
   },
   {

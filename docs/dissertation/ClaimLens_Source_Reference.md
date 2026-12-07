@@ -2,7 +2,7 @@
 
 Generated from the local working tree. This is an implementation reference, not evidence of production deployment.
 
-Parent Git revision: `d296b144386436e270d8f1496429cb1abe6cda5d`. Working-tree changes may be newer; SHA-256 hashes below identify the exact files.
+Parent Git revision: `f5d49ca0c1b2c27c289bf97721653bd0e49ab944`. Working-tree changes may be newer; SHA-256 hashes below identify the exact files.
 
 Read ClaimLens_Project_Portfolio.md first. Source lines are exact UTF-8 text, prefixed with line numbers. Private environment files, service-account keys, SDK client configuration, runtime data, uploads and test credentials are excluded. Use this reference to explain code; never infer unimplemented features from function names.
 
@@ -3172,9 +3172,9 @@ Symbols: `DocumentPreviewScreen`: L8; `_DocumentPreviewScreenState`: L19
 
 ## mobile/claimlens_mobile/lib/screens/extracted_info_screen.dart
 
-493 lines. SHA-256: `302b08d5da3f8737932eb4fd13d625d26393e3b8d75e25273d39f0989ef3e20d`.
+585 lines. SHA-256: `a7da7f5616e6b0edcd33b7b3494a13fb2dc3dd400fcc860b55ff7d5fe4b26bf2`.
 
-Symbols: `ExtractedInfoScreen`: L11; `_ExtractedInfoScreenState`: L18; `_ConfidenceField`: L299; `_DocumentEditor`: L323
+Symbols: `ExtractedInfoScreen`: L12; `_ExtractedInfoScreenState`: L19; `_ConfidenceField`: L337; `_SourceReadings`: L361; `_DocumentEditor`: L406
 
 ```dart
 0001 | import 'package:flutter/material.dart';
@@ -3186,490 +3186,582 @@ Symbols: `ExtractedInfoScreen`: L11; `_ExtractedInfoScreenState`: L18; `_Confide
 0007 | import 'claim_review_screen.dart';
 0008 | import '../services/workspace_service.dart';
 0009 | import 'document_preview_screen.dart';
-0010 |
-0011 | class ExtractedInfoScreen extends StatefulWidget {
-0012 |   const ExtractedInfoScreen({super.key, required this.reference});
-0013 |   final String reference;
-0014 |   @override
-0015 |   State<ExtractedInfoScreen> createState() => _ExtractedInfoScreenState();
-0016 | }
-0017 |
-0018 | class _ExtractedInfoScreenState extends State<ExtractedInfoScreen> {
-0019 |   final patient = TextEditingController();
-0020 |   final provider = TextEditingController();
-0021 |   final formKey = GlobalKey<FormState>();
-0022 |   final confirmations = <DocumentConfirmation>[];
-0023 |   final amountControllers = <String, TextEditingController>{};
-0024 |   final fieldControllers = <String, TextEditingController>{};
-0025 |   ClaimDetails? claim;
-0026 |   bool loading = true;
-0027 |   String? error;
-0028 |   double? patientConfidence;
-0029 |   double? providerConfidence;
-0030 |   List<String> allowedCurrencies = [
-0031 |     'MUR',
-0032 |     'USD',
-0033 |     'EUR',
-0034 |     'GBP',
-0035 |     'UGX',
-0036 |     'KES',
-0037 |     'TZS'
-0038 |   ];
-0039 |
-0040 |   @override
-0041 |   void initState() {
-0042 |     super.initState();
-0043 |     _load();
-0044 |   }
-0045 |
-0046 |   ExtractedField? _bestField(ClaimDetails value, String name) {
-0047 |     final matches = value.documents
-0048 |         .expand((document) => document.fields)
-0049 |         .where((field) => field.fieldName == name)
-0050 |         .toList()
-0051 |       ..sort((left, right) => right.confidence.compareTo(left.confidence));
-0052 |     return matches.isEmpty ? null : matches.first;
-0053 |   }
-0054 |
-0055 |   Future<void> _load() async {
-0056 |     if (!mounted) return;
-0057 |     setState(() {
-0058 |       loading = true;
-0059 |       error = null;
-0060 |     });
-0061 |     try {
-0062 |       final api = workspaceApi(context);
-0063 |       final service = context.read<ClaimsProvider>().service;
-0064 |       final settings = await api.get<Map<String, dynamic>>('/settings');
-0065 |       allowedCurrencies =
-0066 |           List<String>.from(settings.data!['allowed_currencies'] as List);
-0067 |       final value = await service.details(
-0068 |         widget.reference,
-0069 |       );
-0070 |       if (!mounted) return;
-0071 |       final patientField = _bestField(value, 'patient_name');
-0072 |       final providerField = _bestField(value, 'provider_name');
-0073 |       patient.text = patientField?.normalizedValue ?? value.patientName;
-0074 |       provider.text = providerField?.normalizedValue ?? value.providerName;
-0075 |       patientConfidence = patientField?.confidence;
-0076 |       providerConfidence = providerField?.confidence;
-0077 |       confirmations.clear();
-0078 |       for (final document in value.documents) {
-0079 |         final amount = document.confirmedAmount ?? document.extractedAmount;
-0080 |         final currency = document.confirmedCurrency ??
-0081 |             document.extractedCurrency ??
-0082 |             value.currency;
-0083 |         confirmations.add(
-0084 |           DocumentConfirmation(
-0085 |             document: document,
-0086 |             include: allowedCurrencies.contains(currency) &&
-0087 |                 document.duplicateOf == null &&
-0088 |                 (document.includeInTotal || amount != null),
-0089 |             amount: amount,
-0090 |             currency: allowedCurrencies.contains(currency)
-0091 |                 ? currency
-0092 |                 : allowedCurrencies.first,
-0093 |           ),
-0094 |         );
-0095 |         amountControllers[document.id]?.dispose();
-0096 |         amountControllers[document.id] = TextEditingController(
-0097 |           text: amount?.toStringAsFixed(2) ?? '',
-0098 |         );
-0099 |         for (final field in document.fields.where(
-0100 |           (item) => !{
-0101 |             'patient_name',
-0102 |             'provider_name',
-0103 |             'claimed_amount',
-0104 |             'invoice_total',
-0105 |           }.contains(item.fieldName),
-0106 |         )) {
-0107 |           fieldControllers[field.id]?.dispose();
-0108 |           fieldControllers[field.id] = TextEditingController(
-0109 |             text: field.normalizedValue,
-0110 |           );
-0111 |         }
-0112 |       }
-0113 |       setState(() => claim = value);
-0114 |     } catch (exception) {
-0115 |       if (mounted) setState(() => error = readableApiError(exception));
-0116 |     } finally {
-0117 |       if (mounted) setState(() => loading = false);
-0118 |     }
-0119 |   }
-0120 |
-0121 |   @override
-0122 |   void dispose() {
-0123 |     patient.dispose();
-0124 |     provider.dispose();
-0125 |     for (final controller in amountControllers.values) {
-0126 |       controller.dispose();
-0127 |     }
-0128 |     for (final controller in fieldControllers.values) {
-0129 |       controller.dispose();
-0130 |     }
-0131 |     super.dispose();
-0132 |   }
-0133 |
-0134 |   String? _required(String? value) =>
-0135 |       value == null || value.trim().length < 2 ? 'Confirm this value.' : null;
+0010 | import '../widgets/ocr_review_hint.dart';
+0011 |
+0012 | class ExtractedInfoScreen extends StatefulWidget {
+0013 |   const ExtractedInfoScreen({super.key, required this.reference});
+0014 |   final String reference;
+0015 |   @override
+0016 |   State<ExtractedInfoScreen> createState() => _ExtractedInfoScreenState();
+0017 | }
+0018 |
+0019 | class _ExtractedInfoScreenState extends State<ExtractedInfoScreen> {
+0020 |   final patient = TextEditingController();
+0021 |   final provider = TextEditingController();
+0022 |   final formKey = GlobalKey<FormState>();
+0023 |   final confirmations = <DocumentConfirmation>[];
+0024 |   final amountControllers = <String, TextEditingController>{};
+0025 |   final fieldControllers = <String, TextEditingController>{};
+0026 |   ClaimDetails? claim;
+0027 |   bool loading = true;
+0028 |   String? error;
+0029 |   double? patientConfidence;
+0030 |   double? providerConfidence;
+0031 |   bool patientNamesConflict = false;
+0032 |   List<String> allowedCurrencies = [
+0033 |     'MUR',
+0034 |     'USD',
+0035 |     'EUR',
+0036 |     'GBP',
+0037 |     'UGX',
+0038 |     'KES',
+0039 |     'TZS'
+0040 |   ];
+0041 |
+0042 |   @override
+0043 |   void initState() {
+0044 |     super.initState();
+0045 |     _load();
+0046 |   }
+0047 |
+0048 |   ExtractedField? _bestField(ClaimDetails value, String name) {
+0049 |     final matches = value.documents
+0050 |         .expand((document) => document.fields)
+0051 |         .where((field) => field.fieldName == name)
+0052 |         .toList()
+0053 |       ..sort((left, right) => right.confidence.compareTo(left.confidence));
+0054 |     return matches.isEmpty ? null : matches.first;
+0055 |   }
+0056 |
+0057 |   Future<void> _load() async {
+0058 |     if (!mounted) return;
+0059 |     setState(() {
+0060 |       loading = true;
+0061 |       error = null;
+0062 |     });
+0063 |     try {
+0064 |       final api = workspaceApi(context);
+0065 |       final service = context.read<ClaimsProvider>().service;
+0066 |       final settings = await api.get<Map<String, dynamic>>('/settings');
+0067 |       allowedCurrencies =
+0068 |           List<String>.from(settings.data!['allowed_currencies'] as List);
+0069 |       final value = await service.details(
+0070 |         widget.reference,
+0071 |       );
+0072 |       if (!mounted) return;
+0073 |       final patientField = _bestField(value, 'patient_name');
+0074 |       final providerField = _bestField(value, 'provider_name');
+0075 |       final patientReadings = value.documents
+0076 |           .expand((d) => d.fields)
+0077 |           .where((f) =>
+0078 |               f.fieldName == 'patient_name' &&
+0079 |               f.normalizedValue.trim().isNotEmpty)
+0080 |           .map((f) => f.normalizedValue
+0081 |               .trim()
+0082 |               .toLowerCase()
+0083 |               .replaceAll(RegExp(r'\s+'), ' '))
+0084 |           .toSet();
+0085 |       patientNamesConflict = patientReadings.length > 1;
+0086 |       patient.text = patientNamesConflict
+0087 |           ? ''
+0088 |           : patientField?.normalizedValue ?? value.patientName;
+0089 |       provider.text = providerField?.normalizedValue ?? value.providerName;
+0090 |       patientConfidence =
+0091 |           patientNamesConflict ? null : patientField?.confidence;
+0092 |       providerConfidence = providerField?.confidence;
+0093 |       confirmations.clear();
+0094 |       for (final document in value.documents) {
+0095 |         final amount = document.confirmedAmount ?? document.extractedAmount;
+0096 |         final currency = document.confirmedCurrency ??
+0097 |             document.extractedCurrency ??
+0098 |             value.currency;
+0099 |         confirmations.add(
+0100 |           DocumentConfirmation(
+0101 |             document: document,
+0102 |             include: allowedCurrencies.contains(currency) &&
+0103 |                 document.duplicateOf == null &&
+0104 |                 (document.includeInTotal || amount != null),
+0105 |             amount: amount,
+0106 |             currency: allowedCurrencies.contains(currency)
+0107 |                 ? currency
+0108 |                 : allowedCurrencies.first,
+0109 |           ),
+0110 |         );
+0111 |         amountControllers[document.id]?.dispose();
+0112 |         amountControllers[document.id] = TextEditingController(
+0113 |           text: amount?.toStringAsFixed(2) ?? '',
+0114 |         );
+0115 |         for (final field in document.fields.where(
+0116 |           (item) => !{
+0117 |             'patient_name',
+0118 |             'provider_name',
+0119 |             'claimed_amount',
+0120 |             'invoice_total',
+0121 |           }.contains(item.fieldName),
+0122 |         )) {
+0123 |           fieldControllers[field.id]?.dispose();
+0124 |           fieldControllers[field.id] = TextEditingController(
+0125 |             text: field.normalizedValue,
+0126 |           );
+0127 |         }
+0128 |       }
+0129 |       setState(() => claim = value);
+0130 |     } catch (exception) {
+0131 |       if (mounted) setState(() => error = readableApiError(exception));
+0132 |     } finally {
+0133 |       if (mounted) setState(() => loading = false);
+0134 |     }
+0135 |   }
 0136 |
-0137 |   void _review() {
-0138 |     if (!formKey.currentState!.validate()) return;
-0139 |     for (final confirmation in confirmations) {
-0140 |       confirmation.amount = double.tryParse(
-0141 |         amountControllers[confirmation.document.id]!.text.trim(),
-0142 |       );
-0143 |       if (confirmation.include &&
-0144 |           (confirmation.amount == null || confirmation.amount! <= 0)) {
-0145 |         setState(() => error = 'Every included document needs a valid amount.');
-0146 |         return;
-0147 |       }
-0148 |     }
-0149 |     if (!confirmations.any((item) => item.include)) {
-0150 |       setState(() => error = 'Include at least one payable document.');
-0151 |       return;
-0152 |     }
-0153 |     final currencies = confirmations
-0154 |         .where((item) => item.include)
-0155 |         .map((item) => item.currency)
-0156 |         .toSet();
-0157 |     if (currencies.length != 1) {
-0158 |       setState(() => error = 'Included documents must use the same currency.');
+0137 |   @override
+0138 |   void dispose() {
+0139 |     patient.dispose();
+0140 |     provider.dispose();
+0141 |     for (final controller in amountControllers.values) {
+0142 |       controller.dispose();
+0143 |     }
+0144 |     for (final controller in fieldControllers.values) {
+0145 |       controller.dispose();
+0146 |     }
+0147 |     super.dispose();
+0148 |   }
+0149 |
+0150 |   String? _required(String? value) =>
+0151 |       value == null || value.trim().length < 2 ? 'Confirm this value.' : null;
+0152 |
+0153 |   void _review() {
+0154 |     // ListView can dispose off-screen FormFields; validate controller values too.
+0155 |     if (_required(patient.text) != null || _required(provider.text) != null) {
+0156 |       formKey.currentState?.validate();
+0157 |       setState(() => error =
+0158 |           'Enter the patient and provider names after comparing the source documents.');
 0159 |       return;
 0160 |     }
-0161 |     final fieldLabels = {
-0162 |       for (final field in claim!.documents.expand(
-0163 |         (document) => document.fields,
-0164 |       ))
-0165 |         field.id: field.fieldName.replaceAll('_', ' '),
-0166 |     };
-0167 |     final corrections = fieldControllers.entries
-0168 |         .map(
-0169 |           (entry) => FieldCorrection(
-0170 |             id: entry.key,
-0171 |             label: fieldLabels[entry.key] ?? 'extracted field',
-0172 |             value: entry.value.text.trim(),
-0173 |           ),
-0174 |         )
-0175 |         .where((field) => field.value.isNotEmpty)
-0176 |         .toList();
-0177 |     Navigator.push(
-0178 |       context,
-0179 |       MaterialPageRoute(
-0180 |         builder: (_) => ClaimReviewScreen(
-0181 |           reference: widget.reference,
-0182 |           patientName: patient.text.trim(),
-0183 |           providerName: provider.text.trim(),
-0184 |           documents: confirmations,
-0185 |           fields: corrections,
-0186 |         ),
-0187 |       ),
-0188 |     );
-0189 |   }
-0190 |
-0191 |   @override
-0192 |   Widget build(BuildContext context) => Scaffold(
-0193 |         appBar: AppBar(title: const Text('Confirm extracted information')),
-0194 |         body: loading
-0195 |             ? const Center(child: CircularProgressIndicator())
-0196 |             : claim == null
-0197 |                 ? Center(
-0198 |                     child: Padding(
-0199 |                       padding: const EdgeInsets.all(24),
-0200 |                       child: Column(mainAxisSize: MainAxisSize.min, children: [
-0201 |                         Text(error ?? 'The claim could not be loaded.'),
-0202 |                         const SizedBox(height: 16),
-0203 |                         FilledButton.icon(
-0204 |                             onPressed: _load,
-0205 |                             icon: const Icon(Icons.refresh),
-0206 |                             label: const Text('Retry loading claim')),
-0207 |                       ]),
-0208 |                     ),
-0209 |                   )
-0210 |                 : Form(
-0211 |                     key: formKey,
-0212 |                     child: ListView(
-0213 |                       padding: EdgeInsets.fromLTRB(16, 16, 16,
-0214 |                           16 + MediaQuery.paddingOf(context).bottom),
-0215 |                       children: [
-0216 |                         Card(
-0217 |                           color:
-0218 |                               Theme.of(context).colorScheme.tertiaryContainer,
-0219 |                           child: const Padding(
-0220 |                             padding: EdgeInsets.all(16),
-0221 |                             child: Row(
-0222 |                               crossAxisAlignment: CrossAxisAlignment.start,
-0223 |                               children: [
-0224 |                                 Icon(Icons.fact_check_outlined),
-0225 |                                 SizedBox(width: 12),
-0226 |                                 Expanded(
-0227 |                                   child: Text(
-0228 |                                     'OCR values are proposals, not final decisions. Compare them with the source documents and correct anything that is wrong.',
-0229 |                                   ),
-0230 |                                 ),
-0231 |                               ],
-0232 |                             ),
-0233 |                           ),
-0234 |                         ),
-0235 |                         const SizedBox(height: 16),
-0236 |                         _ConfidenceField(
-0237 |                           controller: patient,
-0238 |                           label: 'Patient name',
-0239 |                           confidence: patientConfidence,
-0240 |                           validator: _required,
-0241 |                         ),
-0242 |                         const SizedBox(height: 12),
-0243 |                         _ConfidenceField(
-0244 |                           controller: provider,
-0245 |                           label: 'Provider name',
-0246 |                           confidence: providerConfidence,
-0247 |                           validator: _required,
-0248 |                         ),
-0249 |                         const SizedBox(height: 24),
-0250 |                         Text(
-0251 |                           'Document amounts',
-0252 |                           style: Theme.of(
-0253 |                             context,
-0254 |                           )
-0255 |                               .textTheme
-0256 |                               .titleLarge
-0257 |                               ?.copyWith(fontWeight: FontWeight.w800),
-0258 |                         ),
-0259 |                         const SizedBox(height: 4),
-0260 |                         const Text(
-0261 |                           'Include payable evidence only. Medical certificates and duplicate copies should normally be excluded.',
-0262 |                         ),
-0263 |                         const SizedBox(height: 12),
-0264 |                         ...confirmations.map(
-0265 |                           (item) => _DocumentEditor(
-0266 |                             reference: widget.reference,
-0267 |                             allowedCurrencies: allowedCurrencies,
-0268 |                             item: item,
-0269 |                             controller: amountControllers[item.document.id]!,
-0270 |                             fieldControllers: fieldControllers,
-0271 |                             onChanged: () => setState(() {}),
-0272 |                           ),
-0273 |                         ),
-0274 |                         if (error != null)
-0275 |                           Padding(
-0276 |                             padding: const EdgeInsets.only(top: 8),
-0277 |                             child: Text(
-0278 |                               error!,
-0279 |                               style: TextStyle(
-0280 |                                 color: Theme.of(context).colorScheme.error,
-0281 |                               ),
-0282 |                             ),
-0283 |                           ),
-0284 |                         const SizedBox(height: 16),
-0285 |                         FilledButton.icon(
-0286 |                           onPressed: _review,
-0287 |                           icon: const Icon(Icons.arrow_forward),
-0288 |                           label: const Padding(
-0289 |                             padding: EdgeInsets.symmetric(vertical: 14),
-0290 |                             child: Text('Review claim total'),
-0291 |                           ),
-0292 |                         ),
-0293 |                       ],
-0294 |                     ),
-0295 |                   ),
-0296 |       );
-0297 | }
-0298 |
-0299 | class _ConfidenceField extends StatelessWidget {
-0300 |   const _ConfidenceField({
-0301 |     required this.controller,
-0302 |     required this.label,
-0303 |     required this.confidence,
-0304 |     required this.validator,
-0305 |   });
-0306 |   final TextEditingController controller;
-0307 |   final String label;
-0308 |   final double? confidence;
-0309 |   final FormFieldValidator<String> validator;
-0310 |   @override
-0311 |   Widget build(BuildContext context) => TextFormField(
-0312 |         controller: controller,
-0313 |         validator: validator,
-0314 |         decoration: InputDecoration(
-0315 |           labelText: label,
-0316 |           helperText: confidence == null
-0317 |               ? 'Not found by OCR - enter manually'
-0318 |               : 'OCR confidence ${(confidence! * 100).round()}%',
-0319 |         ),
-0320 |       );
-0321 | }
-0322 |
-0323 | class _DocumentEditor extends StatelessWidget {
-0324 |   const _DocumentEditor({
-0325 |     required this.item,
-0326 |     required this.controller,
-0327 |     required this.fieldControllers,
-0328 |     required this.onChanged,
-0329 |     required this.reference,
-0330 |     required this.allowedCurrencies,
-0331 |   });
-0332 |   final DocumentConfirmation item;
-0333 |   final String reference;
-0334 |   final List<String> allowedCurrencies;
-0335 |   final TextEditingController controller;
-0336 |   final Map<String, TextEditingController> fieldControllers;
-0337 |   final VoidCallback onChanged;
-0338 |   @override
-0339 |   Widget build(BuildContext context) {
-0340 |     final document = item.document;
-0341 |     return Card(
-0342 |       margin: const EdgeInsets.only(bottom: 12),
-0343 |       child: Padding(
-0344 |         padding: const EdgeInsets.all(14),
-0345 |         child: Column(
-0346 |           crossAxisAlignment: CrossAxisAlignment.start,
-0347 |           children: [
-0348 |             Row(
-0349 |               children: [
-0350 |                 Expanded(
-0351 |                   child: Text(
-0352 |                     document.originalName,
-0353 |                     maxLines: 2,
-0354 |                     overflow: TextOverflow.ellipsis,
-0355 |                     style: const TextStyle(fontWeight: FontWeight.w700),
-0356 |                   ),
-0357 |                 ),
-0358 |                 Switch(
-0359 |                   value: item.include,
-0360 |                   onChanged: document.duplicateOf == null
-0361 |                       ? (value) {
-0362 |                           item.include = value;
-0363 |                           onChanged();
-0364 |                         }
-0365 |                       : null,
-0366 |                 ),
-0367 |               ],
-0368 |             ),
-0369 |             Text(document.documentType.replaceAll('_', ' ')),
-0370 |             TextButton.icon(
-0371 |                 onPressed: () => Navigator.push(
-0372 |                     context,
-0373 |                     MaterialPageRoute(
-0374 |                         builder: (_) => DocumentPreviewScreen(
-0375 |                             reference: reference,
-0376 |                             documentId: document.id,
-0377 |                             name: document.originalName))),
-0378 |                 icon: const Icon(Icons.document_scanner_outlined),
-0379 |                 label: const Text('Compare source document')),
-0380 |             if (document.duplicateOf != null)
-0381 |               const Text(
-0382 |                 'Duplicate detected - excluded from total.',
-0383 |                 style: TextStyle(color: Colors.orange),
-0384 |               ),
-0385 |             if (document.extractionNotes != null)
-0386 |               Text(
-0387 |                 document.extractionNotes!,
-0388 |                 style: TextStyle(color: Theme.of(context).colorScheme.error),
-0389 |               ),
-0390 |             const SizedBox(height: 10),
-0391 |             if (document.extractedAmount != null) ...[
-0392 |               Text(
-0393 |                   'OCR amount: ${document.extractedCurrency ?? item.currency} ${document.extractedAmount!.toStringAsFixed(2)}'),
-0394 |               TextButton.icon(
-0395 |                   onPressed: item.include
-0396 |                       ? () {
-0397 |                           item.amountReported = true;
-0398 |                           onChanged();
-0399 |                         }
-0400 |                       : null,
-0401 |                   icon: const Icon(Icons.flag_outlined),
-0402 |                   label: Text(item.amountReported
-0403 |                       ? 'Correction will be checked by a claims officer'
-0404 |                       : 'Report incorrect amount')),
-0405 |             ],
-0406 |             Column(
-0407 |               children: [
-0408 |                 SizedBox(
-0409 |                   width: double.infinity,
-0410 |                   child: TextFormField(
-0411 |                     controller: controller,
-0412 |                     enabled: item.include,
-0413 |                     readOnly: document.extractedAmount != null &&
-0414 |                         !item.amountReported,
-0415 |                     keyboardType: const TextInputType.numberWithOptions(
-0416 |                       decimal: true,
-0417 |                     ),
-0418 |                     decoration: InputDecoration(
-0419 |                       labelText: 'Proposed amount',
-0420 |                       helperText: document.amountConfidence == null
-0421 |                           ? 'Enter a proposal for the claims officer to check'
-0422 |                           : 'Confidence ${(document.amountConfidence! * 100).round()}%',
-0423 |                     ),
-0424 |                   ),
-0425 |                 ),
-0426 |                 const SizedBox(height: 14),
-0427 |                 SizedBox(
-0428 |                   width: double.infinity,
-0429 |                   child: DropdownButtonFormField<String>(
-0430 |                     initialValue: item.currency,
-0431 |                     decoration: const InputDecoration(labelText: 'Currency'),
-0432 |                     items: allowedCurrencies
-0433 |                         .map(
-0434 |                           (currency) => DropdownMenuItem(
-0435 |                             value: currency,
-0436 |                             child: Text(currency),
-0437 |                           ),
-0438 |                         )
-0439 |                         .toList(),
-0440 |                     onChanged: item.include
-0441 |                         ? (value) {
-0442 |                             if (value != null) {
-0443 |                               item.currency = value;
-0444 |                               onChanged();
-0445 |                             }
-0446 |                           }
-0447 |                         : null,
-0448 |                   ),
+0161 |     if (!formKey.currentState!.validate()) return;
+0162 |     for (final confirmation in confirmations) {
+0163 |       confirmation.amount = double.tryParse(
+0164 |         amountControllers[confirmation.document.id]!.text.trim(),
+0165 |       );
+0166 |       if (confirmation.include &&
+0167 |           (confirmation.amount == null ||
+0168 |               !confirmation.amount!.isFinite ||
+0169 |               confirmation.amount! <= 0)) {
+0170 |         setState(() => error = 'Every included document needs a valid amount.');
+0171 |         return;
+0172 |       }
+0173 |     }
+0174 |     if (!confirmations.any((item) => item.include)) {
+0175 |       setState(() => error = 'Include at least one payable document.');
+0176 |       return;
+0177 |     }
+0178 |     final currencies = confirmations
+0179 |         .where((item) => item.include)
+0180 |         .map((item) => item.currency)
+0181 |         .toSet();
+0182 |     if (currencies.length != 1) {
+0183 |       setState(() => error = 'Included documents must use the same currency.');
+0184 |       return;
+0185 |     }
+0186 |     final fieldLabels = {
+0187 |       for (final field in claim!.documents.expand(
+0188 |         (document) => document.fields,
+0189 |       ))
+0190 |         field.id: field.fieldName.replaceAll('_', ' '),
+0191 |     };
+0192 |     final corrections = fieldControllers.entries
+0193 |         .map(
+0194 |           (entry) => FieldCorrection(
+0195 |             id: entry.key,
+0196 |             label: fieldLabels[entry.key] ?? 'extracted field',
+0197 |             value: entry.value.text.trim(),
+0198 |           ),
+0199 |         )
+0200 |         .where((field) => field.value.isNotEmpty)
+0201 |         .toList();
+0202 |     Navigator.push(
+0203 |       context,
+0204 |       MaterialPageRoute(
+0205 |         builder: (_) => ClaimReviewScreen(
+0206 |           reference: widget.reference,
+0207 |           patientName: patient.text.trim(),
+0208 |           providerName: provider.text.trim(),
+0209 |           documents: confirmations,
+0210 |           fields: corrections,
+0211 |         ),
+0212 |       ),
+0213 |     );
+0214 |   }
+0215 |
+0216 |   @override
+0217 |   Widget build(BuildContext context) => Scaffold(
+0218 |         appBar: AppBar(title: const Text('Confirm extracted information')),
+0219 |         body: loading
+0220 |             ? const Center(child: CircularProgressIndicator())
+0221 |             : claim == null
+0222 |                 ? Center(
+0223 |                     child: Padding(
+0224 |                       padding: const EdgeInsets.all(24),
+0225 |                       child: Column(mainAxisSize: MainAxisSize.min, children: [
+0226 |                         Text(error ?? 'The claim could not be loaded.'),
+0227 |                         const SizedBox(height: 16),
+0228 |                         FilledButton.icon(
+0229 |                             onPressed: _load,
+0230 |                             icon: const Icon(Icons.refresh),
+0231 |                             label: const Text('Retry loading claim')),
+0232 |                       ]),
+0233 |                     ),
+0234 |                   )
+0235 |                 : Form(
+0236 |                     key: formKey,
+0237 |                     child: ListView(
+0238 |                       padding: EdgeInsets.fromLTRB(16, 16, 16,
+0239 |                           16 + MediaQuery.paddingOf(context).bottom),
+0240 |                       children: [
+0241 |                         Card(
+0242 |                           color:
+0243 |                               Theme.of(context).colorScheme.tertiaryContainer,
+0244 |                           child: const Padding(
+0245 |                             padding: EdgeInsets.all(16),
+0246 |                             child: Row(
+0247 |                               crossAxisAlignment: CrossAxisAlignment.start,
+0248 |                               children: [
+0249 |                                 Icon(Icons.fact_check_outlined),
+0250 |                                 SizedBox(width: 12),
+0251 |                                 Expanded(
+0252 |                                   child: Text(
+0253 |                                     'OCR values are proposals, not final decisions. Compare them with the source documents and correct anything that is wrong.',
+0254 |                                   ),
+0255 |                                 ),
+0256 |                               ],
+0257 |                             ),
+0258 |                           ),
+0259 |                         ),
+0260 |                         const SizedBox(height: 16),
+0261 |                         if (patientNamesConflict) ...[
+0262 |                           const Text(
+0263 |                             'Patient names differ between documents. Compare each source and enter the correct patient name.',
+0264 |                             style: TextStyle(fontWeight: FontWeight.w700),
+0265 |                           ),
+0266 |                           const SizedBox(height: 12),
+0267 |                         ],
+0268 |                         _SourceReadings(
+0269 |                           reference: widget.reference,
+0270 |                           documents: claim!.documents,
+0271 |                           initiallyExpanded: patientNamesConflict,
+0272 |                         ),
+0273 |                         const SizedBox(height: 16),
+0274 |                         _ConfidenceField(
+0275 |                           controller: patient,
+0276 |                           label: 'Patient name',
+0277 |                           confidence: patientConfidence,
+0278 |                           validator: _required,
+0279 |                         ),
+0280 |                         const SizedBox(height: 12),
+0281 |                         _ConfidenceField(
+0282 |                           controller: provider,
+0283 |                           label: 'Provider name',
+0284 |                           confidence: providerConfidence,
+0285 |                           validator: _required,
+0286 |                         ),
+0287 |                         const SizedBox(height: 24),
+0288 |                         Text(
+0289 |                           'Document amounts',
+0290 |                           style: Theme.of(
+0291 |                             context,
+0292 |                           )
+0293 |                               .textTheme
+0294 |                               .titleLarge
+0295 |                               ?.copyWith(fontWeight: FontWeight.w800),
+0296 |                         ),
+0297 |                         const SizedBox(height: 4),
+0298 |                         const Text(
+0299 |                           'Include payable evidence only. Medical certificates and duplicate copies should normally be excluded.',
+0300 |                         ),
+0301 |                         const SizedBox(height: 12),
+0302 |                         ...confirmations.map(
+0303 |                           (item) => _DocumentEditor(
+0304 |                             reference: widget.reference,
+0305 |                             allowedCurrencies: allowedCurrencies,
+0306 |                             item: item,
+0307 |                             controller: amountControllers[item.document.id]!,
+0308 |                             fieldControllers: fieldControllers,
+0309 |                             onChanged: () => setState(() {}),
+0310 |                           ),
+0311 |                         ),
+0312 |                         if (error != null)
+0313 |                           Padding(
+0314 |                             padding: const EdgeInsets.only(top: 8),
+0315 |                             child: Text(
+0316 |                               error!,
+0317 |                               style: TextStyle(
+0318 |                                 color: Theme.of(context).colorScheme.error,
+0319 |                               ),
+0320 |                             ),
+0321 |                           ),
+0322 |                         const SizedBox(height: 16),
+0323 |                         FilledButton.icon(
+0324 |                           onPressed: _review,
+0325 |                           icon: const Icon(Icons.arrow_forward),
+0326 |                           label: const Padding(
+0327 |                             padding: EdgeInsets.symmetric(vertical: 14),
+0328 |                             child: Text('Review claim total'),
+0329 |                           ),
+0330 |                         ),
+0331 |                       ],
+0332 |                     ),
+0333 |                   ),
+0334 |       );
+0335 | }
+0336 |
+0337 | class _ConfidenceField extends StatelessWidget {
+0338 |   const _ConfidenceField({
+0339 |     required this.controller,
+0340 |     required this.label,
+0341 |     required this.confidence,
+0342 |     required this.validator,
+0343 |   });
+0344 |   final TextEditingController controller;
+0345 |   final String label;
+0346 |   final double? confidence;
+0347 |   final FormFieldValidator<String> validator;
+0348 |   @override
+0349 |   Widget build(BuildContext context) => TextFormField(
+0350 |         controller: controller,
+0351 |         validator: validator,
+0352 |         decoration: InputDecoration(
+0353 |           labelText: label,
+0354 |           helperText: ocrReviewHint(confidence,
+0355 |               hasReading: controller.text.trim().isNotEmpty),
+0356 |           helperMaxLines: 3,
+0357 |         ),
+0358 |       );
+0359 | }
+0360 |
+0361 | class _SourceReadings extends StatelessWidget {
+0362 |   const _SourceReadings(
+0363 |       {required this.reference,
+0364 |       required this.documents,
+0365 |       required this.initiallyExpanded});
+0366 |   final String reference;
+0367 |   final List<ClaimDocument> documents;
+0368 |   final bool initiallyExpanded;
+0369 |
+0370 |   String reading(ClaimDocument document, String field) {
+0371 |     final values = document.fields
+0372 |         .where((f) => f.fieldName == field)
+0373 |         .map((f) => f.normalizedValue.trim())
+0374 |         .where((v) => v.isNotEmpty)
+0375 |         .toSet();
+0376 |     return values.isEmpty ? 'Not read' : values.join(' / ');
+0377 |   }
+0378 |
+0379 |   @override
+0380 |   Widget build(BuildContext context) => Card(
+0381 |         child: ExpansionTile(
+0382 |           initiallyExpanded: initiallyExpanded,
+0383 |           title: const Text('Compare source documents'),
+0384 |           subtitle:
+0385 |               const Text('Check names, dates and totals against the originals'),
+0386 |           children: documents
+0387 |               .map((document) => ListTile(
+0388 |                     isThreeLine: true,
+0389 |                     title: Text(document.originalName),
+0390 |                     subtitle: Text(
+0391 |                         'Patient reading: ${reading(document, 'patient_name')}\nProvider reading: ${reading(document, 'provider_name')}\nDate reading: ${reading(document, 'service_date')}'),
+0392 |                     trailing: const Icon(Icons.open_in_new),
+0393 |                     onTap: () => Navigator.push(
+0394 |                         context,
+0395 |                         MaterialPageRoute(
+0396 |                             builder: (_) => DocumentPreviewScreen(
+0397 |                                 reference: reference,
+0398 |                                 documentId: document.id,
+0399 |                                 name: document.originalName))),
+0400 |                   ))
+0401 |               .toList(),
+0402 |         ),
+0403 |       );
+0404 | }
+0405 |
+0406 | class _DocumentEditor extends StatelessWidget {
+0407 |   const _DocumentEditor({
+0408 |     required this.item,
+0409 |     required this.controller,
+0410 |     required this.fieldControllers,
+0411 |     required this.onChanged,
+0412 |     required this.reference,
+0413 |     required this.allowedCurrencies,
+0414 |   });
+0415 |   final DocumentConfirmation item;
+0416 |   final String reference;
+0417 |   final List<String> allowedCurrencies;
+0418 |   final TextEditingController controller;
+0419 |   final Map<String, TextEditingController> fieldControllers;
+0420 |   final VoidCallback onChanged;
+0421 |   @override
+0422 |   Widget build(BuildContext context) {
+0423 |     final document = item.document;
+0424 |     return Card(
+0425 |       margin: const EdgeInsets.only(bottom: 12),
+0426 |       child: Padding(
+0427 |         padding: const EdgeInsets.all(14),
+0428 |         child: Column(
+0429 |           crossAxisAlignment: CrossAxisAlignment.start,
+0430 |           children: [
+0431 |             Row(
+0432 |               children: [
+0433 |                 Expanded(
+0434 |                   child: Text(
+0435 |                     document.originalName,
+0436 |                     maxLines: 2,
+0437 |                     overflow: TextOverflow.ellipsis,
+0438 |                     style: const TextStyle(fontWeight: FontWeight.w700),
+0439 |                   ),
+0440 |                 ),
+0441 |                 Switch(
+0442 |                   value: item.include,
+0443 |                   onChanged: document.duplicateOf == null
+0444 |                       ? (value) {
+0445 |                           item.include = value;
+0446 |                           onChanged();
+0447 |                         }
+0448 |                       : null,
 0449 |                 ),
 0450 |               ],
 0451 |             ),
-0452 |             if (document.fields
-0453 |                 .where(
-0454 |                   (field) => !{
-0455 |                     'patient_name',
-0456 |                     'provider_name',
-0457 |                     'claimed_amount',
-0458 |                     'invoice_total',
-0459 |                   }.contains(field.fieldName),
-0460 |                 )
-0461 |                 .isNotEmpty) ...[
-0462 |               const Divider(height: 24),
-0463 |               ...document.fields
-0464 |                   .where(
-0465 |                     (field) => !{
-0466 |                       'patient_name',
-0467 |                       'provider_name',
-0468 |                       'claimed_amount',
-0469 |                       'invoice_total',
-0470 |                     }.contains(field.fieldName),
-0471 |                   )
-0472 |                   .map(
-0473 |                     (field) => Padding(
-0474 |                       padding: const EdgeInsets.only(bottom: 10),
-0475 |                       child: TextFormField(
-0476 |                         controller: fieldControllers[field.id],
-0477 |                         decoration: InputDecoration(
-0478 |                           labelText: field.fieldName.replaceAll('_', ' '),
-0479 |                           helperText: field.extractionMethod ==
-0480 |                                   'human_corrected'
-0481 |                               ? 'Human corrected'
-0482 |                               : 'OCR confidence ${(field.confidence * 100).round()}%',
-0483 |                         ),
-0484 |                       ),
-0485 |                     ),
-0486 |                   ),
-0487 |             ],
-0488 |           ],
-0489 |         ),
-0490 |       ),
-0491 |     );
-0492 |   }
-0493 | }
+0452 |             Text(document.documentType.replaceAll('_', ' ')),
+0453 |             TextButton.icon(
+0454 |                 onPressed: () => Navigator.push(
+0455 |                     context,
+0456 |                     MaterialPageRoute(
+0457 |                         builder: (_) => DocumentPreviewScreen(
+0458 |                             reference: reference,
+0459 |                             documentId: document.id,
+0460 |                             name: document.originalName))),
+0461 |                 icon: const Icon(Icons.document_scanner_outlined),
+0462 |                 label: const Text('Compare source document')),
+0463 |             if (document.duplicateOf != null)
+0464 |               const Text(
+0465 |                 'Duplicate detected - excluded from total.',
+0466 |                 style: TextStyle(color: Colors.orange),
+0467 |               ),
+0468 |             if (document.extractionNotes != null)
+0469 |               Text(
+0470 |                 document.extractionNotes!,
+0471 |                 style: TextStyle(color: Theme.of(context).colorScheme.error),
+0472 |               ),
+0473 |             const SizedBox(height: 10),
+0474 |             if (document.extractedAmount != null) ...[
+0475 |               Text(
+0476 |                   'OCR amount: ${document.extractedAmount!.toStringAsFixed(2)} (${document.extractedCurrency ?? 'currency not read'})'),
+0477 |               TextButton.icon(
+0478 |                   onPressed: item.include
+0479 |                       ? () {
+0480 |                           item.amountReported = true;
+0481 |                           onChanged();
+0482 |                         }
+0483 |                       : null,
+0484 |                   icon: const Icon(Icons.flag_outlined),
+0485 |                   label: Text(item.amountReported
+0486 |                       ? 'Correction will be checked by a claims officer'
+0487 |                       : 'Report incorrect amount')),
+0488 |             ],
+0489 |             if (document.extractedAmount == null)
+0490 |               const Text(
+0491 |                   'No amount was read. Enter a proposal only if a payable total is visible in the source. Leave supporting documents excluded.'),
+0492 |             Column(
+0493 |               children: [
+0494 |                 SizedBox(
+0495 |                   width: double.infinity,
+0496 |                   child: TextFormField(
+0497 |                     controller: controller,
+0498 |                     enabled: item.include,
+0499 |                     readOnly: document.extractedAmount != null &&
+0500 |                         !item.amountReported,
+0501 |                     keyboardType: const TextInputType.numberWithOptions(
+0502 |                       decimal: true,
+0503 |                     ),
+0504 |                     decoration: InputDecoration(
+0505 |                       labelText: 'Proposed amount',
+0506 |                       helperText:
+0507 |                           '${ocrReviewHint(document.amountConfidence, hasReading: document.extractedAmount != null)}. A claims officer checks your proposal.',
+0508 |                       helperMaxLines: 4,
+0509 |                     ),
+0510 |                   ),
+0511 |                 ),
+0512 |                 const SizedBox(height: 14),
+0513 |                 SizedBox(
+0514 |                   width: double.infinity,
+0515 |                   child: DropdownButtonFormField<String>(
+0516 |                     initialValue: item.currency,
+0517 |                     decoration: const InputDecoration(labelText: 'Currency'),
+0518 |                     items: allowedCurrencies
+0519 |                         .map(
+0520 |                           (currency) => DropdownMenuItem(
+0521 |                             value: currency,
+0522 |                             child: Text(currency),
+0523 |                           ),
+0524 |                         )
+0525 |                         .toList(),
+0526 |                     onChanged: item.include
+0527 |                         ? (value) {
+0528 |                             if (value != null) {
+0529 |                               item.currency = value;
+0530 |                               onChanged();
+0531 |                             }
+0532 |                           }
+0533 |                         : null,
+0534 |                   ),
+0535 |                 ),
+0536 |                 if (document.extractedCurrency == null &&
+0537 |                     document.confirmedCurrency == null)
+0538 |                   const Padding(
+0539 |                       padding: EdgeInsets.only(top: 8),
+0540 |                       child: Text(
+0541 |                           'Currency was not read. Check the selected currency against your document.')),
+0542 |               ],
+0543 |             ),
+0544 |             if (document.fields
+0545 |                 .where(
+0546 |                   (field) => !{
+0547 |                     'patient_name',
+0548 |                     'provider_name',
+0549 |                     'claimed_amount',
+0550 |                     'invoice_total',
+0551 |                   }.contains(field.fieldName),
+0552 |                 )
+0553 |                 .isNotEmpty) ...[
+0554 |               const Divider(height: 24),
+0555 |               ...document.fields
+0556 |                   .where(
+0557 |                     (field) => !{
+0558 |                       'patient_name',
+0559 |                       'provider_name',
+0560 |                       'claimed_amount',
+0561 |                       'invoice_total',
+0562 |                     }.contains(field.fieldName),
+0563 |                   )
+0564 |                   .map(
+0565 |                     (field) => Padding(
+0566 |                       padding: const EdgeInsets.only(bottom: 10),
+0567 |                       child: TextFormField(
+0568 |                         controller: fieldControllers[field.id],
+0569 |                         decoration: InputDecoration(
+0570 |                           labelText: field.fieldName.replaceAll('_', ' '),
+0571 |                           helperText: ocrReviewHint(field.confidence,
+0572 |                               humanCorrected:
+0573 |                                   field.extractionMethod == 'human_corrected'),
+0574 |                           helperMaxLines: 3,
+0575 |                         ),
+0576 |                       ),
+0577 |                     ),
+0578 |                   ),
+0579 |             ],
+0580 |           ],
+0581 |         ),
+0582 |       ),
+0583 |     );
+0584 |   }
+0585 | }
 ```
 
 ## mobile/claimlens_mobile/lib/screens/help_screen.dart
@@ -5508,9 +5600,9 @@ Symbols: `SplashScreen`: L4
 
 ## mobile/claimlens_mobile/lib/screens/staff_review_screen.dart
 
-233 lines. SHA-256: `7309e08e0c9fd5ca98604fff66589d4f83e968872c76c7bbf63964c97cf09642`.
+262 lines. SHA-256: `470d7d339d59a070293533acf1dd5d682a45f4711cba7e2da2092d1409e6095a`.
 
-Symbols: `StaffReviewScreen`: L7; `_StaffReviewScreenState`: L14
+Symbols: `StaffReviewScreen`: L8; `_StaffReviewScreenState`: L15
 
 ```dart
 0001 | import 'package:flutter/material.dart';
@@ -5518,234 +5610,263 @@ Symbols: `StaffReviewScreen`: L7; `_StaffReviewScreenState`: L14
 0003 | import '../models/claim.dart';
 0004 | import '../services/api_client.dart';
 0005 | import '../services/workspace_service.dart';
-0006 |
-0007 | class StaffReviewScreen extends StatefulWidget {
-0008 |   const StaffReviewScreen({super.key, required this.claim});
-0009 |   final ClaimDetails claim;
-0010 |   @override
-0011 |   State<StaffReviewScreen> createState() => _StaffReviewScreenState();
-0012 | }
-0013 |
-0014 | class _StaffReviewScreenState extends State<StaffReviewScreen> {
-0015 |   final key = GlobalKey<FormState>();
-0016 |   late final patient = TextEditingController(text: widget.claim.patientName);
-0017 |   late final provider = TextEditingController(text: widget.claim.providerName);
-0018 |   late final amounts = {
-0019 |     for (final d in widget.claim.documents)
-0020 |       d.id: TextEditingController(
-0021 |           text: (d.confirmedAmount ?? d.extractedAmount)?.toStringAsFixed(2) ??
-0022 |               '')
-0023 |   };
-0024 |   late final currencies = {
-0025 |     for (final d in widget.claim.documents)
-0026 |       d.id: TextEditingController(
-0027 |           text: d.confirmedCurrency ??
-0028 |               d.extractedCurrency ??
-0029 |               widget.claim.currency)
-0030 |   };
-0031 |   late final included = {
-0032 |     for (final d in widget.claim.documents)
-0033 |       d.id: d.includeInTotal && d.duplicateOf == null
-0034 |   };
-0035 |   late final fields = {
-0036 |     for (final d in widget.claim.documents)
-0037 |       for (final f in d.fields)
-0038 |         f.id: TextEditingController(text: f.normalizedValue)
-0039 |   };
-0040 |   bool busy = false;
-0041 |   String? error;
-0042 |   @override
-0043 |   void dispose() {
-0044 |     patient.dispose();
-0045 |     provider.dispose();
-0046 |     for (final c in [
-0047 |       ...amounts.values,
-0048 |       ...currencies.values,
-0049 |       ...fields.values
-0050 |     ]) {
-0051 |       c.dispose();
-0052 |     }
-0053 |     super.dispose();
-0054 |   }
-0055 |
-0056 |   Future<void> save() async {
-0057 |     if (!key.currentState!.validate()) return;
-0058 |     setState(() {
-0059 |       busy = true;
-0060 |       error = null;
-0061 |     });
-0062 |     try {
-0063 |       await workspaceApi(context).post<dynamic>(
-0064 |           '/claims/${widget.claim.reference}/actions/correct',
-0065 |           data: {
-0066 |             'patient_name': patient.text,
-0067 |             'provider_name': provider.text,
-0068 |             'documents': [
-0069 |               for (final d in widget.claim.documents)
-0070 |                 {
-0071 |                   'id': d.id,
-0072 |                   'include': included[d.id],
-0073 |                   'amount': included[d.id] == true ? amounts[d.id]!.text : null,
-0074 |                   'currency': currencies[d.id]!.text.toUpperCase()
-0075 |                 }
-0076 |             ],
-0077 |             'fields': [
-0078 |               for (final d in widget.claim.documents)
-0079 |                 for (final f in d.fields)
-0080 |                   if (fields[f.id]!.text != f.normalizedValue)
-0081 |                     {'id': f.id, 'value': fields[f.id]!.text}
-0082 |             ]
-0083 |           });
-0084 |       if (mounted) Navigator.pop(context, true);
-0085 |     } catch (exception) {
-0086 |       if (mounted) {
-0087 |         setState(() {
-0088 |           busy = false;
-0089 |           error = readableApiError(exception);
-0090 |         });
-0091 |       }
-0092 |     }
-0093 |   }
-0094 |
-0095 |   @override
-0096 |   Widget build(BuildContext context) => Scaffold(
-0097 |       appBar: AppBar(title: const Text('Review & correct')),
-0098 |       body: Form(
-0099 |           key: key,
-0100 |           child: ListView(
-0101 |               padding: EdgeInsets.fromLTRB(
-0102 |                   20, 20, 20, 20 + MediaQuery.paddingOf(context).bottom),
-0103 |               children: [
-0104 |                 const Text(
-0105 |                     'Compare every value with the source document. Corrections are recorded in the audit trail.'),
-0106 |                 const SizedBox(height: 20),
-0107 |                 TextFormField(
-0108 |                     controller: patient,
-0109 |                     decoration:
-0110 |                         const InputDecoration(labelText: 'Patient name'),
-0111 |                     validator: name),
-0112 |                 const SizedBox(height: 16),
-0113 |                 TextFormField(
-0114 |                     controller: provider,
-0115 |                     decoration:
-0116 |                         const InputDecoration(labelText: 'Provider name'),
-0117 |                     validator: name),
-0118 |                 const SizedBox(height: 24),
-0119 |                 for (final d in widget.claim.documents)
-0120 |                   Padding(
-0121 |                       padding: const EdgeInsets.only(bottom: 16),
-0122 |                       child: Card(
-0123 |                           child: Padding(
-0124 |                               padding: const EdgeInsets.all(16),
-0125 |                               child: Column(
-0126 |                                   crossAxisAlignment:
-0127 |                                       CrossAxisAlignment.stretch,
-0128 |                                   children: [
-0129 |                                     Text(d.originalName,
-0130 |                                         style: Theme.of(context)
-0131 |                                             .textTheme
-0132 |                                             .titleMedium),
-0133 |                                     Text(
-0134 |                                         'OCR amount: ${d.extractedCurrency ?? widget.claim.currency} ${d.extractedAmount?.toStringAsFixed(2) ?? "Not found"}'),
-0135 |                                     Text(
-0136 |                                         'Client proposal: ${d.clientProposedCurrency ?? d.confirmedCurrency ?? widget.claim.currency} ${(d.clientProposedAmount ?? d.confirmedAmount)?.toStringAsFixed(2) ?? "Not supplied"}'),
-0137 |                                     if (d.clientReportedIncorrectAmount)
-0138 |                                       const Text(
-0139 |                                           'Client reported an incorrect OCR amount. Compare the proposal with the source document.'),
-0140 |                                     Text(
-0141 |                                         '${friendlyLabel(d.documentType)} • ${friendlyLabel(d.extractionStatus)}'),
-0142 |                                     if (d.signedUrl != null)
-0143 |                                       TextButton.icon(
-0144 |                                           onPressed: () => Navigator.push(
-0145 |                                               context,
-0146 |                                               MaterialPageRoute(
-0147 |                                                   builder: (_) =>
-0148 |                                                       DocumentPreviewScreen(
-0149 |                                                           reference: widget
-0150 |                                                               .claim.reference,
-0151 |                                                           documentId: d.id,
-0152 |                                                           name:
-0153 |                                                               d.originalName))),
-0154 |                                           icon: const Icon(Icons.open_in_new),
-0155 |                                           label: const Text(
-0156 |                                               'Compare source document')),
-0157 |                                     if (d.duplicateOf != null)
-0158 |                                       const Text(
-0159 |                                           'Duplicate evidence is excluded from the total.'),
-0160 |                                     SwitchListTile(
-0161 |                                         contentPadding: EdgeInsets.zero,
-0162 |                                         title: const Text(
-0163 |                                             'Include in claim total'),
-0164 |                                         value: included[d.id]!,
-0165 |                                         onChanged: busy || d.duplicateOf != null
-0166 |                                             ? null
-0167 |                                             : (v) => setState(
-0168 |                                                 () => included[d.id] = v)),
-0169 |                                     TextFormField(
-0170 |                                         controller: amounts[d.id],
-0171 |                                         keyboardType: const TextInputType
-0172 |                                             .numberWithOptions(decimal: true),
-0173 |                                         decoration: const InputDecoration(
-0174 |                                             labelText: 'Confirmed amount'),
-0175 |                                         validator: (v) =>
-0176 |                                             included[d.id] == true &&
-0177 |                                                     (double.tryParse(v ?? '') ==
-0178 |                                                             null ||
-0179 |                                                         double.parse(v!) <= 0)
-0180 |                                                 ? 'Enter a positive amount'
-0181 |                                                 : null),
-0182 |                                     const SizedBox(height: 12),
-0183 |                                     TextFormField(
-0184 |                                         controller: currencies[d.id],
-0185 |                                         decoration: const InputDecoration(
-0186 |                                             labelText:
-0187 |                                                 'Currency (three letters)'),
-0188 |                                         validator: (v) => included[d.id] ==
-0189 |                                                     true &&
-0190 |                                                 !RegExp(r'^[A-Za-z]{3}$')
-0191 |                                                     .hasMatch(v ?? '')
-0192 |                                             ? 'Enter a three-letter currency'
-0193 |                                             : null),
-0194 |                                     if (d.fields.isNotEmpty)
-0195 |                                       ExpansionTile(
-0196 |                                           title: const Text('Extracted fields'),
-0197 |                                           tilePadding: EdgeInsets.zero,
-0198 |                                           children: [
-0199 |                                             for (final f in d.fields)
-0200 |                                               Padding(
-0201 |                                                   padding:
-0202 |                                                       const EdgeInsets.only(
-0203 |                                                           bottom: 12),
-0204 |                                                   child: TextFormField(
-0205 |                                                       controller: fields[f.id],
-0206 |                                                       decoration: InputDecoration(
-0207 |                                                           labelText:
-0208 |                                                               friendlyLabel(
-0209 |                                                                   f.fieldName),
-0210 |                                                           helperText:
-0211 |                                                               '${(f.confidence * 100).round()}% extraction confidence'),
-0212 |                                                       validator: (v) => v ==
-0213 |                                                                   null ||
-0214 |                                                               v.trim().isEmpty
-0215 |                                                           ? 'Enter a value'
-0216 |                                                           : null))
-0217 |                                           ]),
-0218 |                                   ])))),
-0219 |                 if (error != null)
-0220 |                   Text(error!,
-0221 |                       style: TextStyle(
-0222 |                           color: Theme.of(context).colorScheme.error)),
-0223 |                 const SizedBox(height: 16),
-0224 |                 FilledButton.icon(
-0225 |                     onPressed: busy ? null : save,
-0226 |                     icon: const Icon(Icons.save_outlined),
-0227 |                     label:
-0228 |                         Text(busy ? 'Saving…' : 'Save reviewed information')),
-0229 |               ])));
-0230 |   String? name(String? value) => value == null || value.trim().length < 2
-0231 |       ? 'Enter at least 2 characters'
-0232 |       : null;
-0233 | }
+0006 | import '../widgets/ocr_review_hint.dart';
+0007 |
+0008 | class StaffReviewScreen extends StatefulWidget {
+0009 |   const StaffReviewScreen({super.key, required this.claim});
+0010 |   final ClaimDetails claim;
+0011 |   @override
+0012 |   State<StaffReviewScreen> createState() => _StaffReviewScreenState();
+0013 | }
+0014 |
+0015 | class _StaffReviewScreenState extends State<StaffReviewScreen> {
+0016 |   final key = GlobalKey<FormState>();
+0017 |   late final patient = TextEditingController(text: widget.claim.patientName);
+0018 |   late final provider = TextEditingController(text: widget.claim.providerName);
+0019 |   late final amounts = {
+0020 |     for (final d in widget.claim.documents)
+0021 |       d.id: TextEditingController(
+0022 |           text: (d.confirmedAmount ?? d.extractedAmount)?.toStringAsFixed(2) ??
+0023 |               '')
+0024 |   };
+0025 |   late final currencies = {
+0026 |     for (final d in widget.claim.documents)
+0027 |       d.id: TextEditingController(
+0028 |           text: d.confirmedCurrency ??
+0029 |               d.extractedCurrency ??
+0030 |               widget.claim.currency)
+0031 |   };
+0032 |   late final included = {
+0033 |     for (final d in widget.claim.documents)
+0034 |       d.id: d.includeInTotal && d.duplicateOf == null
+0035 |   };
+0036 |   late final fields = {
+0037 |     for (final d in widget.claim.documents)
+0038 |       for (final f in d.fields)
+0039 |         f.id: TextEditingController(text: f.normalizedValue)
+0040 |   };
+0041 |   bool busy = false;
+0042 |   String? error;
+0043 |   @override
+0044 |   void dispose() {
+0045 |     patient.dispose();
+0046 |     provider.dispose();
+0047 |     for (final c in [
+0048 |       ...amounts.values,
+0049 |       ...currencies.values,
+0050 |       ...fields.values
+0051 |     ]) {
+0052 |       c.dispose();
+0053 |     }
+0054 |     super.dispose();
+0055 |   }
+0056 |
+0057 |   Future<void> save() async {
+0058 |     String? inputError;
+0059 |     if (name(patient.text) != null || name(provider.text) != null) {
+0060 |       inputError = 'Enter the patient and provider names before saving.';
+0061 |     } else if (widget.claim.documents.any((document) {
+0062 |       if (included[document.id] != true) return false;
+0063 |       final value = double.tryParse(amounts[document.id]!.text.trim());
+0064 |       return value == null ||
+0065 |           !value.isFinite ||
+0066 |           value <= 0 ||
+0067 |           !RegExp(r'^[A-Za-z]{3}$')
+0068 |               .hasMatch(currencies[document.id]!.text.trim());
+0069 |     })) {
+0070 |       inputError = 'Check the amount and currency for every included document.';
+0071 |     } else if (fields.values
+0072 |         .any((controller) => controller.text.trim().isEmpty)) {
+0073 |       inputError = 'Complete the extracted fields before saving.';
+0074 |     }
+0075 |     if (inputError != null) {
+0076 |       key.currentState?.validate();
+0077 |       setState(() => error = inputError);
+0078 |       return;
+0079 |     }
+0080 |     if (!key.currentState!.validate()) return;
+0081 |     setState(() {
+0082 |       busy = true;
+0083 |       error = null;
+0084 |     });
+0085 |     try {
+0086 |       await workspaceApi(context).post<dynamic>(
+0087 |           '/claims/${widget.claim.reference}/actions/correct',
+0088 |           data: {
+0089 |             'patient_name': patient.text.trim(),
+0090 |             'provider_name': provider.text.trim(),
+0091 |             'documents': [
+0092 |               for (final d in widget.claim.documents)
+0093 |                 {
+0094 |                   'id': d.id,
+0095 |                   'include': included[d.id],
+0096 |                   'amount': included[d.id] == true
+0097 |                       ? amounts[d.id]!.text.trim()
+0098 |                       : null,
+0099 |                   'currency': currencies[d.id]!.text.trim().toUpperCase()
+0100 |                 }
+0101 |             ],
+0102 |             'fields': [
+0103 |               for (final d in widget.claim.documents)
+0104 |                 for (final f in d.fields)
+0105 |                   if (fields[f.id]!.text != f.normalizedValue)
+0106 |                     {'id': f.id, 'value': fields[f.id]!.text}
+0107 |             ]
+0108 |           });
+0109 |       if (mounted) Navigator.pop(context, true);
+0110 |     } catch (exception) {
+0111 |       if (mounted) {
+0112 |         setState(() {
+0113 |           busy = false;
+0114 |           error = readableApiError(exception);
+0115 |         });
+0116 |       }
+0117 |     }
+0118 |   }
+0119 |
+0120 |   @override
+0121 |   Widget build(BuildContext context) => Scaffold(
+0122 |       appBar: AppBar(title: const Text('Review & correct')),
+0123 |       body: Form(
+0124 |           key: key,
+0125 |           child: ListView(
+0126 |               padding: EdgeInsets.fromLTRB(
+0127 |                   20, 20, 20, 20 + MediaQuery.paddingOf(context).bottom),
+0128 |               children: [
+0129 |                 const Text(
+0130 |                     'Compare every value with the source document. Corrections are recorded in the audit trail.'),
+0131 |                 const SizedBox(height: 20),
+0132 |                 TextFormField(
+0133 |                     controller: patient,
+0134 |                     decoration:
+0135 |                         const InputDecoration(labelText: 'Patient name'),
+0136 |                     validator: name),
+0137 |                 const SizedBox(height: 16),
+0138 |                 TextFormField(
+0139 |                     controller: provider,
+0140 |                     decoration:
+0141 |                         const InputDecoration(labelText: 'Provider name'),
+0142 |                     validator: name),
+0143 |                 const SizedBox(height: 24),
+0144 |                 for (final d in widget.claim.documents)
+0145 |                   Padding(
+0146 |                       padding: const EdgeInsets.only(bottom: 16),
+0147 |                       child: Card(
+0148 |                           child: Padding(
+0149 |                               padding: const EdgeInsets.all(16),
+0150 |                               child: Column(
+0151 |                                   crossAxisAlignment:
+0152 |                                       CrossAxisAlignment.stretch,
+0153 |                                   children: [
+0154 |                                     Text(d.originalName,
+0155 |                                         style: Theme.of(context)
+0156 |                                             .textTheme
+0157 |                                             .titleMedium),
+0158 |                                     Text(
+0159 |                                         'OCR amount: ${d.extractedAmount?.toStringAsFixed(2) ?? "Not found"} (${d.extractedCurrency ?? "currency not read"})'),
+0160 |                                     Text(
+0161 |                                         'Client proposal: ${d.clientProposedCurrency ?? d.confirmedCurrency ?? widget.claim.currency} ${(d.clientProposedAmount ?? d.confirmedAmount)?.toStringAsFixed(2) ?? "Not supplied"}'),
+0162 |                                     if (d.clientReportedIncorrectAmount)
+0163 |                                       const Text(
+0164 |                                           'Client reported an incorrect OCR amount. Compare the proposal with the source document.'),
+0165 |                                     Text(
+0166 |                                         '${friendlyLabel(d.documentType)} • ${friendlyLabel(d.extractionStatus)}'),
+0167 |                                     TextButton.icon(
+0168 |                                         onPressed: () => Navigator.push(
+0169 |                                             context,
+0170 |                                             MaterialPageRoute(
+0171 |                                                 builder: (_) =>
+0172 |                                                     DocumentPreviewScreen(
+0173 |                                                         reference: widget
+0174 |                                                             .claim.reference,
+0175 |                                                         documentId: d.id,
+0176 |                                                         name: d.originalName))),
+0177 |                                         icon: const Icon(Icons.open_in_new),
+0178 |                                         label: const Text(
+0179 |                                             'Compare source document')),
+0180 |                                     if (d.duplicateOf != null)
+0181 |                                       const Text(
+0182 |                                           'Duplicate evidence is excluded from the total.'),
+0183 |                                     SwitchListTile(
+0184 |                                         contentPadding: EdgeInsets.zero,
+0185 |                                         title: const Text(
+0186 |                                             'Include in claim total'),
+0187 |                                         value: included[d.id]!,
+0188 |                                         onChanged: busy || d.duplicateOf != null
+0189 |                                             ? null
+0190 |                                             : (v) => setState(
+0191 |                                                 () => included[d.id] = v)),
+0192 |                                     TextFormField(
+0193 |                                         controller: amounts[d.id],
+0194 |                                         keyboardType: const TextInputType
+0195 |                                             .numberWithOptions(decimal: true),
+0196 |                                         decoration: const InputDecoration(
+0197 |                                             labelText: 'Confirmed amount'),
+0198 |                                         validator: (v) =>
+0199 |                                             included[d.id] == true &&
+0200 |                                                     (double.tryParse(v ?? '') ==
+0201 |                                                             null ||
+0202 |                                                         !double.parse(v!)
+0203 |                                                             .isFinite ||
+0204 |                                                         double.parse(v) <= 0)
+0205 |                                                 ? 'Enter a positive amount'
+0206 |                                                 : null),
+0207 |                                     const SizedBox(height: 12),
+0208 |                                     TextFormField(
+0209 |                                         controller: currencies[d.id],
+0210 |                                         decoration: const InputDecoration(
+0211 |                                             labelText:
+0212 |                                                 'Currency (three letters)'),
+0213 |                                         validator: (v) => included[d.id] ==
+0214 |                                                     true &&
+0215 |                                                 !RegExp(r'^[A-Za-z]{3}$')
+0216 |                                                     .hasMatch(v ?? '')
+0217 |                                             ? 'Enter a three-letter currency'
+0218 |                                             : null),
+0219 |                                     if (d.fields.isNotEmpty)
+0220 |                                       ExpansionTile(
+0221 |                                           title: const Text('Extracted fields'),
+0222 |                                           tilePadding: EdgeInsets.zero,
+0223 |                                           children: [
+0224 |                                             for (final f in d.fields)
+0225 |                                               Padding(
+0226 |                                                   padding:
+0227 |                                                       const EdgeInsets.only(
+0228 |                                                           bottom: 12),
+0229 |                                                   child: TextFormField(
+0230 |                                                       controller: fields[f.id],
+0231 |                                                       decoration: InputDecoration(
+0232 |                                                           labelText:
+0233 |                                                               friendlyLabel(
+0234 |                                                                   f.fieldName),
+0235 |                                                           helperText: ocrReviewHint(
+0236 |                                                               f.confidence,
+0237 |                                                               humanCorrected: f
+0238 |                                                                       .extractionMethod ==
+0239 |                                                                   'human_corrected'),
+0240 |                                                           helperMaxLines: 3),
+0241 |                                                       validator: (v) => v ==
+0242 |                                                                   null ||
+0243 |                                                               v.trim().isEmpty
+0244 |                                                           ? 'Enter a value'
+0245 |                                                           : null))
+0246 |                                           ]),
+0247 |                                   ])))),
+0248 |                 if (error != null)
+0249 |                   Text(error!,
+0250 |                       style: TextStyle(
+0251 |                           color: Theme.of(context).colorScheme.error)),
+0252 |                 const SizedBox(height: 16),
+0253 |                 FilledButton.icon(
+0254 |                     onPressed: busy ? null : save,
+0255 |                     icon: const Icon(Icons.save_outlined),
+0256 |                     label:
+0257 |                         Text(busy ? 'Saving…' : 'Save reviewed information')),
+0258 |               ])));
+0259 |   String? name(String? value) => value == null || value.trim().length < 2
+0260 |       ? 'Enter at least 2 characters'
+0261 |       : null;
+0262 | }
 ```
 
 ## mobile/claimlens_mobile/lib/screens/workspace_screens.dart
@@ -6960,6 +7081,29 @@ Symbols: `ClaimLensLogo`: L3; `_LogoPainter`: L16
 0050 | }
 ```
 
+## mobile/claimlens_mobile/lib/widgets/ocr_review_hint.dart
+
+14 lines. SHA-256: `9045d454007c822da31a1a251fa3a9751d95faee5a143331441da65711602e11`.
+
+Symbols: Configuration/resource file.
+
+```dart
+0001 | // Extraction scores are not calibrated probabilities of a correct field.
+0002 | String ocrReviewHint(double? score,
+0003 |     {bool humanCorrected = false, bool hasReading = false}) {
+0004 |   if (humanCorrected) return 'Previously corrected - compare with the source';
+0005 |   if (score == null) {
+0006 |     return hasReading
+0007 |         ? 'Check this value against the source document'
+0008 |         : 'Not found by OCR - check the source and enter manually';
+0009 |   }
+0010 |   if (!score.isFinite || score < 0.8) {
+0011 |     return 'Uncertain reading - compare with the source and correct it';
+0012 |   }
+0013 |   return 'OCR suggestion - check the spelling and value in the source';
+0014 | }
+```
+
 ## mobile/claimlens_mobile/lib/widgets/session_guard.dart
 
 157 lines. SHA-256: `2a4b75bf1876450d446110ae0a8ab71b2cbb34a3e69defeaad71e6af5c2dc52f`.
@@ -7561,9 +7705,9 @@ Symbols: `derive`: L23–L26; `create_backup`: L29–L55; `open_backup`: L58–L
 
 ## services/api/app/config.py
 
-41 lines. SHA-256: `0c5109287eabe5ae32c0eec6cc95f4f885265322064f4aeaad13c86891647434`.
+49 lines. SHA-256: `22ca57d15c932c30d4b1ac0f189320d07d0bbdc38d34a5869910b87e27c64e7d`.
 
-Symbols: `Settings`: L15–L36; `get_settings`: L40–L41; `cors_origins`: L33–L36
+Symbols: `Settings`: L15–L40; `get_settings`: L44–L45; `maintenance_mode`: L48–L49; `cors_origins`: L37–L40
 
 ```python
 0001 | from __future__ import annotations
@@ -7591,22 +7735,30 @@ Symbols: `Settings`: L15–L36; `get_settings`: L40–L41; `cors_origins`: L33�
 0023 |             / "claimelens/documents"
 0024 |         ),
 0025 |     )
-0026 |     public_api_url: str = os.getenv("PUBLIC_API_URL", "http://127.0.0.1:8000")
-0027 |     max_file_bytes: int = int(os.getenv("MAX_UPLOAD_BYTES", str(10 * 1024 * 1024)))
-0028 |     max_claim_documents: int = int(os.getenv("MAX_CLAIM_DOCUMENTS", "10"))
-0029 |     paddle_device: str = os.getenv("PADDLE_DEVICE", "cpu")
-0030 |     cors_origins_raw: str = os.getenv("CORS_ORIGINS", "http://localhost:3000")
-0031 |
-0032 |     @property
-0033 |     def cors_origins(self) -> list[str]:
-0034 |         return [
-0035 |             value.strip() for value in self.cors_origins_raw.split(",") if value.strip()
-0036 |         ]
-0037 |
-0038 |
-0039 | @lru_cache
-0040 | def get_settings() -> Settings:
-0041 |     return Settings()
+0026 |     public_api_url: str = (
+0027 |         os.getenv("PUBLIC_API_URL")
+0028 |         or os.getenv("RENDER_EXTERNAL_URL")
+0029 |         or "http://127.0.0.1:8000"
+0030 |     )
+0031 |     max_file_bytes: int = int(os.getenv("MAX_UPLOAD_BYTES", str(10 * 1024 * 1024)))
+0032 |     max_claim_documents: int = int(os.getenv("MAX_CLAIM_DOCUMENTS", "10"))
+0033 |     paddle_device: str = os.getenv("PADDLE_DEVICE", "cpu")
+0034 |     cors_origins_raw: str = os.getenv("CORS_ORIGINS", "http://localhost:3000")
+0035 |
+0036 |     @property
+0037 |     def cors_origins(self) -> list[str]:
+0038 |         return [
+0039 |             value.strip() for value in self.cors_origins_raw.split(",") if value.strip()
+0040 |         ]
+0041 |
+0042 |
+0043 | @lru_cache
+0044 | def get_settings() -> Settings:
+0045 |     return Settings()
+0046 |
+0047 |
+0048 | def maintenance_mode() -> bool:
+0049 |     return os.getenv("CLAIMLENS_MAINTENANCE", "false").lower() == "true"
 ```
 
 ## services/api/app/documents.py
@@ -7795,9 +7947,9 @@ Symbols: `LocalDocuments`: L26–L154; `document_store`: L157–L159; `download_
 
 ## services/api/app/extraction.py
 
-331 lines. SHA-256: `00cc3d86e352443360916863a016a72794e1985d5502b4a2702ee28eeb42693e`.
+417 lines. SHA-256: `b6e9d1d43ae827f66a7c08ba7e201156a69d2d41cdc3801ac1f4fdc75871d0f4`.
 
-Symbols: `TextDocument`: L9–L13; `ExtractedValue`: L17–L24; `classify_document`: L149–L153; `normalize_money`: L156–L168; `detected_currency`: L171–L185; `after_label`: L188–L197; `provider_from_heading`: L200–L232; `ranked_amount`: L235–L266; `extract_fields`: L269–L331
+Symbols: `TextDocument`: L10–L14; `ExtractedValue`: L18–L25; `classify_document`: L162–L166; `normalize_money`: L169–L181; `detected_currency`: L184–L198; `after_label`: L201–L211; `patient_candidate`: L214–L229; `provider_from_heading`: L232–L269; `ranked_amount`: L272–L303; `valid_service_date`: L306–L324; `extract_fields`: L327–L417
 
 ```python
 0001 | from __future__ import annotations
@@ -7805,332 +7957,418 @@ Symbols: `TextDocument`: L9–L13; `ExtractedValue`: L17–L24; `classify_docume
 0003 | import re
 0004 | from dataclasses import dataclass
 0005 | from decimal import Decimal, InvalidOperation
-0006 |
+0006 | from datetime import datetime
 0007 |
-0008 | @dataclass(frozen=True)
-0009 | class TextDocument:
-0010 |     document_id: str
-0011 |     text: str
-0012 |     method: str = "pdf_text"
-0013 |     source_confidence: float = 1.0
-0014 |
+0008 |
+0009 | @dataclass(frozen=True)
+0010 | class TextDocument:
+0011 |     document_id: str
+0012 |     text: str
+0013 |     method: str = "pdf_text"
+0014 |     source_confidence: float = 1.0
 0015 |
-0016 | @dataclass(frozen=True)
-0017 | class ExtractedValue:
-0018 |     field_name: str
-0019 |     raw_value: str
-0020 |     normalized_value: str
-0021 |     confidence: float
-0022 |     extraction_method: str
-0023 |     document_id: str
-0024 |     page_number: int = 1
-0025 |
+0016 |
+0017 | @dataclass(frozen=True)
+0018 | class ExtractedValue:
+0019 |     field_name: str
+0020 |     raw_value: str
+0021 |     normalized_value: str
+0022 |     confidence: float
+0023 |     extraction_method: str
+0024 |     document_id: str
+0025 |     page_number: int = 1
 0026 |
-0027 | DOCUMENT_RULES = (
-0028 |     (
-0029 |         "PHARMACY_RECEIPT",
-0030 |         re.compile(
-0031 |             r"\b(pharmacy|chemist|dispensary)\b[\s\S]{0,500}\b(receipt|total|paid|amount)\b",
-0032 |             re.I,
-0033 |         ),
-0034 |         0.91,
-0035 |         True,
-0036 |     ),
-0037 |     ("INVOICE", re.compile(r"\b(invoice|facture|bill)\b", re.I), 0.94, True),
-0038 |     (
-0039 |         "RECEIPT",
-0040 |         re.compile(r"\b(receipt|received\s+with\s+thanks|paid)\b", re.I),
-0041 |         0.92,
-0042 |         True,
-0043 |     ),
-0044 |     (
-0045 |         "PRESCRIPTION",
-0046 |         re.compile(r"\b(prescription|rx|prescribed)\b", re.I),
-0047 |         0.88,
-0048 |         False,
-0049 |     ),
-0050 |     (
-0051 |         "MEDICAL_CERTIFICATE",
-0052 |         re.compile(r"\bmedical\s+certificate|unfit\s+for\s+work|sick\s+leave\b", re.I),
-0053 |         0.94,
-0054 |         False,
-0055 |     ),
-0056 |     (
-0057 |         "CLAIM_FORM",
-0058 |         re.compile(
-0059 |             r"\bclaim\s+(?:form|number|details)|policy\s+number|amount\s+claimed\b",
-0060 |             re.I,
-0061 |         ),
-0062 |         0.89,
-0063 |         False,
-0064 |     ),
-0065 |     (
-0066 |         "MEDICAL_MEMO",
-0067 |         re.compile(
-0068 |             r"\b(medical\s+(?:memo|report|note)|treatment\s+note|consultation)\b", re.I
-0069 |         ),
-0070 |         0.82,
-0071 |         True,
-0072 |     ),
-0073 | )
-0074 |
-0075 | FIELD_SPECS = (
-0076 |     (
-0077 |         "patient_name",
-0078 |         (
-0079 |             "Patient / Patient(e)",
-0080 |             "Patient name",
-0081 |             "Patient(e)",
-0082 |             "Patient",
-0083 |             "Received with thanks from",
-0084 |             "Mr/Mrs/Miss",
-0085 |             "Name",
-0086 |         ),
-0087 |         0.96,
-0088 |         False,
-0089 |     ),
-0090 |     (
-0091 |         "member_number",
-0092 |         ("Member number", "Membership number", "Insurance Member ID"),
-0093 |         0.94,
-0094 |         False,
-0095 |     ),
-0096 |     ("provider_name", ("Provider name", "Provider", "Facility"), 0.90, False),
-0097 |     (
-0098 |         "invoice_number",
-0099 |         (
-0100 |             "No. facture / Invoice No.",
-0101 |             "Invoice number",
-0102 |             "Invoice no.",
-0103 |             "Receipt No.",
-0104 |             "No.",
-0105 |         ),
-0106 |         0.95,
-0107 |         False,
-0108 |     ),
-0109 |     (
-0110 |         "service_date",
-0111 |         ("Service date", "Date of service", "Treatment Date", "Date"),
-0112 |         0.91,
-0113 |         False,
-0114 |     ),
-0115 |     (
-0116 |         "invoice_total",
-0117 |         ("Invoice total", "Total amount", "Grand total", "Total"),
-0118 |         0.93,
-0119 |         True,
-0120 |     ),
-0121 |     (
-0122 |         "claimed_amount",
-0123 |         (
-0124 |             "Claimed amount",
-0125 |             "Claim amount",
-0126 |             "Amount claimed",
-0127 |             "Invoice total",
-0128 |             "Grand total",
-0129 |             "Total",
-0130 |         ),
-0131 |         0.92,
-0132 |         True,
-0133 |     ),
-0134 | )
-0135 |
-0136 | MONEY_PATTERN = re.compile(
-0137 |     r"(?:(?:\b(?:MUR|USD|EUR|GBP|UGX|KES|TZS)|Rs\.?|Shs\.?)\s*(?:\d{1,3}(?:[ ,]\d{3})+|\d+)(?:\.\d{1,2})?|(?:\d{1,3}(?:[ ,]\d{3})+|\d+)\.\d{1,2}(?:\s+(?:MUR|USD|EUR|GBP|UGX|KES|TZS)\b)?)",
-0138 |     re.I,
-0139 | )
-0140 | TOTAL_CONTEXT = re.compile(
-0141 |     r"\b(total|payable|due|reimburs(?:e|ement)|claim(?:ed)?|net\s+amount|settlement|sum\s+of\s+shillings)\b",
-0142 |     re.I,
-0143 | )
-0144 | NON_AMOUNT_CONTEXT = re.compile(
-0145 |     r"\b(date|reference|member|policy|phone|fax|balance)\b", re.I
-0146 | )
-0147 |
+0027 |
+0028 | DOCUMENT_RULES = (
+0029 |     (
+0030 |         "PHARMACY_RECEIPT",
+0031 |         re.compile(
+0032 |             r"\b(pharmacy|chemist|dispensary)\b[\s\S]{0,500}\b(receipt|total|paid|amount)\b",
+0033 |             re.I,
+0034 |         ),
+0035 |         0.91,
+0036 |         True,
+0037 |     ),
+0038 |     ("INVOICE", re.compile(r"\b(invoice|facture|bill)\b", re.I), 0.94, True),
+0039 |     (
+0040 |         "RECEIPT",
+0041 |         re.compile(r"\b(receipt|received\s+with\s+thanks|paid)\b", re.I),
+0042 |         0.92,
+0043 |         True,
+0044 |     ),
+0045 |     (
+0046 |         "PRESCRIPTION",
+0047 |         re.compile(r"\b(prescription|rx|prescribed)\b", re.I),
+0048 |         0.88,
+0049 |         False,
+0050 |     ),
+0051 |     (
+0052 |         "MEDICAL_CERTIFICATE",
+0053 |         re.compile(r"\bmedical\s+certificate|unfit\s+for\s+work|sick\s+leave\b", re.I),
+0054 |         0.94,
+0055 |         False,
+0056 |     ),
+0057 |     (
+0058 |         "CLAIM_FORM",
+0059 |         re.compile(
+0060 |             r"\bclaim\s+(?:form|number|details)|policy\s+number|amount\s+claimed\b",
+0061 |             re.I,
+0062 |         ),
+0063 |         0.89,
+0064 |         False,
+0065 |     ),
+0066 |     (
+0067 |         "MEDICAL_MEMO",
+0068 |         re.compile(
+0069 |             r"\b(medical\s+(?:memo|report|note)|treatment\s+note|consultation)\b", re.I
+0070 |         ),
+0071 |         0.82,
+0072 |         True,
+0073 |     ),
+0074 | )
+0075 |
+0076 | TOTAL_LABELS = (
+0077 |     "Invoice total", "Grand total", "Sum total", "Total amount payable",
+0078 |     "Total amount", "Total payable", "Net amount", "Net payable",
+0079 |     "Amount payable", "Amount due", "Total due", "Montant total",
+0080 |     "Total à payer", "Total a payer", "Somme totale", "Total", "Sum",
+0081 |     "Amount", "Amt", "Montant", "Somme",
+0082 | )
+0083 |
+0084 | FIELD_SPECS = (
+0085 |     (
+0086 |         "patient_name",
+0087 |         (
+0088 |             "Patient / Patient(e)",
+0089 |             "Patient name",
+0090 |             "Patient(e)",
+0091 |             "Patient",
+0092 |             "Received with thanks from",
+0093 |             "Mr/Mrs/Miss",
+0094 |             "Nom du patient",
+0095 |             "Patient's name",
+0096 |             "Patient full name", "Name of patient", "Patient Name/Nom",
+0097 |             "Patien name", "Patien", "Pt name", "Pt.",
+0098 |             "Help seeker name", "Help seeker", "Help seekeer",
+0099 |             "Care recipient", "Beneficiary name", "Beneficiary",
+0100 |             "Client name", "Client", "Nom et prénom", "Nom et prenom",
+0101 |             "Nom du malade", "Nom", "Full name", "Name",
+0102 |         ),
+0103 |         0.96,
+0104 |         False,
+0105 |     ),
+0106 |     (
+0107 |         "member_number",
+0108 |         ("Member number", "Membership number", "Insurance Member ID"),
+0109 |         0.94,
+0110 |         False,
+0111 |     ),
+0112 |     ("provider_name", ("Provider name", "Provider", "Facility", "Hospital name", "Clinic name", "Doctor name", "Doctor", "Médecin", "Medecin", "Établissement"), 0.90, False),
+0113 |     (
+0114 |         "invoice_number",
+0115 |         (
+0116 |             "No. facture / Invoice No.",
+0117 |             "Invoice number",
+0118 |             "Invoice no.",
+0119 |             "Receipt No.",
+0120 |             "No.",
+0121 |         ),
+0122 |         0.95,
+0123 |         False,
+0124 |     ),
+0125 |     (
+0126 |         "service_date",
+0127 |         ("Service date", "Date of service", "Treatment Date", "Date"),
+0128 |         0.91,
+0129 |         False,
+0130 |     ),
+0131 |     (
+0132 |         "invoice_total",
+0133 |         TOTAL_LABELS,
+0134 |         0.93,
+0135 |         True,
+0136 |     ),
+0137 |     (
+0138 |         "claimed_amount",
+0139 |         (
+0140 |             "Claimed amount",
+0141 |             "Claim amount",
+0142 |             "Amount claimed",
+0143 |         ) + TOTAL_LABELS,
+0144 |         0.92,
+0145 |         True,
+0146 |     ),
+0147 | )
 0148 |
-0149 | def classify_document(text: str) -> tuple[str, float, bool]:
-0150 |     for document_type, pattern, confidence, payable in DOCUMENT_RULES:
-0151 |         if pattern.search(text):
-0152 |             return document_type, confidence, payable
-0153 |     return "SUPPORTING_DOCUMENT", 0.55, False
-0154 |
-0155 |
-0156 | def normalize_money(raw: str | None) -> str | None:
-0157 |     if not raw:
-0158 |         return None
-0159 |     match = re.search(
-0160 |         r"(?:MUR|Rs\.?|UGX|KES|TZS|Shs\.?)?\s*([0-9][0-9, ]*(?:\.\d{1,2})?)", raw, re.I
-0161 |     )
-0162 |     if not match:
-0163 |         return None
-0164 |     try:
-0165 |         amount = Decimal(match.group(1).replace(",", "").replace(" ", ""))
-0166 |     except InvalidOperation:
-0167 |         return None
-0168 |     return f"{amount:.2f}" if amount >= 0 else None
-0169 |
-0170 |
-0171 | def detected_currency(text: str) -> str | None:
-0172 |     match = re.search(r"\bcurrenc(?:y|ies)\b\s*(?::|-)?\s*([A-Z]{3})", text, re.I)
-0173 |     if match:
-0174 |         return match.group(1).upper()
-0175 |     if re.search(r"\bRs\.?\s*\d", text, re.I):
-0176 |         return "MUR"
-0177 |     if re.search(r"\bShs\.?\s*\d", text, re.I):
-0178 |         if re.search(r"\b(Uganda|Kampala|Kayunga)\b|\+?256\b", text, re.I):
-0179 |             return "UGX"
-0180 |         if re.search(r"\b(Kenya|Nairobi)\b|\+?254\b", text, re.I):
-0181 |             return "KES"
-0182 |         if re.search(r"\b(Tanzania|Dar\s+es\s+Salaam)\b|\+?255\b", text, re.I):
-0183 |             return "TZS"
-0184 |     match = re.search(r"\b(MUR|USD|EUR|GBP|UGX|KES|TZS)\b", text, re.I)
-0185 |     return match.group(1).upper() if match else None
-0186 |
-0187 |
-0188 | def after_label(text: str, labels: tuple[str, ...]) -> str | None:
-0189 |     for label in labels:
-0190 |         pattern = re.compile(
-0191 |             rf"(?:^|\n)\s*{re.escape(label)}\s*(?::|-|\.{{2,}})?\s*(?:\n\s*)?([^\n]+)",
-0192 |             re.I | re.M,
-0193 |         )
-0194 |         match = pattern.search(text)
-0195 |         if match and match.group(1).strip():
-0196 |             return match.group(1).strip()
-0197 |     return None
-0198 |
+0149 | MONEY_PATTERN = re.compile(
+0150 |     r"(?:(?:\b(?:MUR|USD|EUR|GBP|UGX|KES|TZS)|Rs\.?|Shs\.?)\s*(?:\d{1,3}(?:[ ,]\d{3})+|\d+)(?:\.\d{1,2})?|(?:\d{1,3}(?:[ ,]\d{3})+|\d+)\.\d{1,2}(?:\s+(?:MUR|USD|EUR|GBP|UGX|KES|TZS)\b)?)",
+0151 |     re.I,
+0152 | )
+0153 | TOTAL_CONTEXT = re.compile(
+0154 |     r"\b(total|payable|due|reimburs(?:e|ement)|claim(?:ed)?|net\s+amount|settlement|sum|montant|somme)\b",
+0155 |     re.I,
+0156 | )
+0157 | NON_AMOUNT_CONTEXT = re.compile(
+0158 |     r"\b(date|reference|member|policy|phone|fax|balance)\b", re.I
+0159 | )
+0160 |
+0161 |
+0162 | def classify_document(text: str) -> tuple[str, float, bool]:
+0163 |     for document_type, pattern, confidence, payable in DOCUMENT_RULES:
+0164 |         if pattern.search(text):
+0165 |             return document_type, confidence, payable
+0166 |     return "SUPPORTING_DOCUMENT", 0.55, False
+0167 |
+0168 |
+0169 | def normalize_money(raw: str | None) -> str | None:
+0170 |     if not raw:
+0171 |         return None
+0172 |     match = re.search(
+0173 |         r"(?:MUR|Rs\.?|UGX|KES|TZS|Shs\.?)?\s*([0-9][0-9, ]*(?:\.\d{1,2})?)", raw, re.I
+0174 |     )
+0175 |     if not match:
+0176 |         return None
+0177 |     try:
+0178 |         amount = Decimal(match.group(1).replace(",", "").replace(" ", ""))
+0179 |     except InvalidOperation:
+0180 |         return None
+0181 |     return f"{amount:.2f}" if amount >= 0 else None
+0182 |
+0183 |
+0184 | def detected_currency(text: str) -> str | None:
+0185 |     match = re.search(r"\bcurrenc(?:y|ies)\b\s*(?::|-)?\s*([A-Z]{3})", text, re.I)
+0186 |     if match:
+0187 |         return match.group(1).upper()
+0188 |     if re.search(r"\bRs\.?\s*\d", text, re.I):
+0189 |         return "MUR"
+0190 |     if re.search(r"\bShs\.?\s*\d", text, re.I):
+0191 |         if re.search(r"\b(Uganda|Kampala|Kayunga)\b|\+?256\b", text, re.I):
+0192 |             return "UGX"
+0193 |         if re.search(r"\b(Kenya|Nairobi)\b|\+?254\b", text, re.I):
+0194 |             return "KES"
+0195 |         if re.search(r"\b(Tanzania|Dar\s+es\s+Salaam)\b|\+?255\b", text, re.I):
+0196 |             return "TZS"
+0197 |     match = re.search(r"\b(MUR|USD|EUR|GBP|UGX|KES|TZS)\b", text, re.I)
+0198 |     return match.group(1).upper() if match else None
 0199 |
-0200 | def provider_from_heading(text: str) -> str | None:
-0201 |     lines = [line.strip() for line in text.splitlines() if line.strip()]
-0202 |     for line in lines:
-0203 |         match = re.search(r"\bFor\s*:\s*(.+)$", line, re.I)
-0204 |         if match:
-0205 |             return match.group(1).strip()
-0206 |     title_index = next(
-0207 |         (
-0208 |             i
-0209 |             for i, line in enumerate(lines)
-0210 |             if re.search(
-0211 |                 r"\b(invoice|facture|receipt|claim\s+form|medical\s+certificate)\b",
-0212 |                 line,
-0213 |                 re.I,
-0214 |             )
-0215 |         ),
-0216 |         min(len(lines), 6),
-0217 |     )
-0218 |     excluded = re.compile(
-0219 |         r"\b(address|street|road|tel|phone|fax|email|brn|date|patient|member|invoice|payment|cash|cheque|balance|thanks|sign)\b",
-0220 |         re.I,
-0221 |     )
-0222 |     return next(
-0223 |         (
-0224 |             line
-0225 |             for line in lines[:title_index]
-0226 |             if 3 <= len(line) <= 120
-0227 |             and re.search(r"[a-z]{3}", line, re.I)
-0228 |             and not excluded.search(line)
-0229 |             and not line[0].isdigit()
-0230 |         ),
-0231 |         None,
-0232 |     )
-0233 |
-0234 |
-0235 | def ranked_amount(doc: TextDocument) -> tuple[str, str, int] | None:
-0236 |     lines = [line.strip() for line in doc.text.splitlines() if line.strip()]
-0237 |     values: list[tuple[str, str, int]] = []
-0238 |     for index, line in enumerate(lines):
-0239 |         for match in MONEY_PATTERN.finditer(line):
-0240 |             raw = match.group(0).strip()
-0241 |             normalized = normalize_money(raw)
-0242 |             if not normalized:
-0243 |                 continue
-0244 |             context = " ".join(lines[max(0, index - 2) : index + 2])
-0245 |             score = (
-0246 |                 2
-0247 |                 + (5 if TOTAL_CONTEXT.search(context) else 0)
-0248 |                 + (3 if re.search(r"\btotal\b", context, re.I) else 0)
-0249 |             )
-0250 |             score += 2 if re.search(r"\b[A-Z]{3}\b", raw) else 0
-0251 |             score += 1 if index >= int(len(lines) * 0.6) else 0
-0252 |             score -= (
-0253 |                 4
-0254 |                 if NON_AMOUNT_CONTEXT.search(context)
-0255 |                 and not TOTAL_CONTEXT.search(context)
-0256 |                 else 0
-0257 |             )
-0258 |             values.append((raw, normalized, score))
-0259 |     if not values:
-0260 |         return None
-0261 |     largest = max(Decimal(item[1]) for item in values)
-0262 |     values = [
-0263 |         (raw, value, score + (2 if Decimal(value) == largest else 0))
-0264 |         for raw, value, score in values
-0265 |     ]
-0266 |     return max(values, key=lambda item: (item[2], Decimal(item[1])))
-0267 |
-0268 |
-0269 | def extract_fields(
-0270 |     doc: TextDocument,
-0271 | ) -> tuple[list[ExtractedValue], str | None, str | None, int]:
-0272 |     fields: list[ExtractedValue] = []
-0273 |     for name, labels, confidence, monetary in FIELD_SPECS:
-0274 |         raw = after_label(doc.text, labels)
-0275 |         normalized = normalize_money(raw) if monetary else raw
-0276 |         if raw and normalized:
-0277 |             fields.append(
-0278 |                 ExtractedValue(
-0279 |                     name,
-0280 |                     raw,
-0281 |                     normalized,
-0282 |                     min(confidence, doc.source_confidence),
-0283 |                     f"{doc.method}_label_rule",
-0284 |                     doc.document_id,
-0285 |                 )
+0200 |
+0201 | def after_label(text: str, labels: tuple[str, ...]) -> str | None:
+0202 |     for label in labels:
+0203 |         label_pattern = r"[ \t]+".join(re.escape(part) for part in label.split())
+0204 |         pattern = re.compile(
+0205 |             rf"(?:^|\n)[ \t]*{label_pattern}(?![\w])[ \t]*(?::|=|-|\.{{2,}})?[ \t]*(?:\n[ \t]*)?([^\n]+)",
+0206 |             re.I | re.M,
+0207 |         )
+0208 |         match = pattern.search(text)
+0209 |         if match and match.group(1).strip():
+0210 |             return match.group(1).strip()
+0211 |     return None
+0212 |
+0213 |
+0214 | def patient_candidate(raw: str | None) -> str | None:
+0215 |     """Abstain when a patient label points to a provider or another field."""
+0216 |     if not raw:
+0217 |         return None
+0218 |     # A line can contain several labelled fields in a PDF or photographed form.
+0219 |     raw = re.split(
+0220 |         r"\s+(?=(?:date|dob|age|gender|sex|provider|doctor|invoice|member|policy|address)\s*:)",
+0221 |         raw, maxsplit=1, flags=re.I,
+0222 |     )[0].strip()
+0223 |     if re.search(r"\b(?:hospital|clinic|centre|center|pharmacy|laboratory|doctor|provider|facility)\b|^Dr\.?\s", raw, re.I):
+0224 |         return None
+0225 |     if re.match(r"(?:name|number|no\.?|id|ref|age|address|adress|date|gender|sex|tel|phone)\b", raw, re.I):
+0226 |         return None
+0227 |     if ':' in raw or not re.search(r"[^\W\d_]", raw, re.UNICODE):
+0228 |         return None
+0229 |     return raw
+0230 |
+0231 |
+0232 | def provider_from_heading(text: str) -> str | None:
+0233 |     lines = [line.strip() for line in text.splitlines() if line.strip()]
+0234 |     # Printed letterheads can be interleaved with address columns by OCR.
+0235 |     # Prefer a doctor heading over the first arbitrary line or a fuzzy stamp.
+0236 |     for line in lines[:8]:
+0237 |         if re.match(r"^Dr\.?\s*[A-Z]", line, re.I) and not re.search(r"\b(?:patient|name\s*:)\b", line, re.I):
+0238 |             return line
+0239 |     for line in lines:
+0240 |         match = re.search(r"\bFor\s*:\s*(.+)$", line, re.I)
+0241 |         if match:
+0242 |             return match.group(1).strip()
+0243 |     title_index = next(
+0244 |         (
+0245 |             i
+0246 |             for i, line in enumerate(lines)
+0247 |             if re.search(
+0248 |                 r"\b(invoice|facture|receipt|claim\s+form|medical\s+certificate)\b",
+0249 |                 line,
+0250 |                 re.I,
+0251 |             )
+0252 |         ),
+0253 |         min(len(lines), 6),
+0254 |     )
+0255 |     excluded = re.compile(
+0256 |         r"\b(address|adress|cnr|corner|streets?|road|tel|phone|fax|email|brn|date|patient|member|invoice|payment|cash|cheque|balance|thanks|sign)\b",
+0257 |         re.I,
+0258 |     )
+0259 |     return next(
+0260 |         (
+0261 |             line
+0262 |             for line in lines[:title_index]
+0263 |             if 3 <= len(line) <= 120
+0264 |             and re.search(r"[a-z]{3}", line, re.I)
+0265 |             and not excluded.search(line)
+0266 |             and not line[0].isdigit()
+0267 |         ),
+0268 |         None,
+0269 |     )
+0270 |
+0271 |
+0272 | def ranked_amount(doc: TextDocument) -> tuple[str, str, int] | None:
+0273 |     lines = [line.strip() for line in doc.text.splitlines() if line.strip()]
+0274 |     values: list[tuple[str, str, int]] = []
+0275 |     for index, line in enumerate(lines):
+0276 |         for match in MONEY_PATTERN.finditer(line):
+0277 |             raw = match.group(0).strip()
+0278 |             normalized = normalize_money(raw)
+0279 |             if not normalized:
+0280 |                 continue
+0281 |             context = " ".join(lines[max(0, index - 2) : index + 2])
+0282 |             score = (
+0283 |                 2
+0284 |                 + (5 if TOTAL_CONTEXT.search(context) else 0)
+0285 |                 + (3 if re.search(r"\btotal\b", context, re.I) else 0)
 0286 |             )
-0287 |     if not any(field.field_name == "provider_name" for field in fields):
-0288 |         raw = provider_from_heading(doc.text)
-0289 |         if raw:
-0290 |             fields.append(
-0291 |                 ExtractedValue(
-0292 |                     "provider_name",
-0293 |                     raw,
-0294 |                     raw,
-0295 |                     min(0.88, doc.source_confidence),
-0296 |                     f"{doc.method}_heading_rule",
-0297 |                     doc.document_id,
-0298 |                 )
-0299 |             )
-0300 |     if not any(field.field_name == "claimed_amount" for field in fields):
-0301 |         candidate = ranked_amount(doc)
-0302 |         if candidate and candidate[2] >= 4:
-0303 |             raw, normalized, score = candidate
-0304 |             fields.append(
-0305 |                 ExtractedValue(
-0306 |                     "claimed_amount",
-0307 |                     raw,
-0308 |                     normalized,
-0309 |                     min(0.94, 0.70 + score * 0.02, doc.source_confidence),
-0310 |                     f"{doc.method}_ranked_monetary_candidate",
-0311 |                     doc.document_id,
-0312 |                 )
-0313 |             )
-0314 |     claimed = next(
-0315 |         (
-0316 |             field.normalized_value
-0317 |             for field in fields
-0318 |             if field.field_name == "claimed_amount"
-0319 |         ),
-0320 |         None,
-0321 |     )
-0322 |     invoice = next(
-0323 |         (
-0324 |             field.normalized_value
-0325 |             for field in fields
-0326 |             if field.field_name == "invoice_total"
-0327 |         ),
-0328 |         None,
-0329 |     )
-0330 |     warnings = 1 if claimed and invoice and claimed != invoice else 0
-0331 |     return fields, claimed, detected_currency(doc.text), warnings
+0287 |             score += 2 if re.search(r"\b[A-Z]{3}\b", raw) else 0
+0288 |             score += 1 if index >= int(len(lines) * 0.6) else 0
+0289 |             score -= (
+0290 |                 4
+0291 |                 if NON_AMOUNT_CONTEXT.search(context)
+0292 |                 and not TOTAL_CONTEXT.search(context)
+0293 |                 else 0
+0294 |             )
+0295 |             values.append((raw, normalized, score))
+0296 |     if not values:
+0297 |         return None
+0298 |     largest = max(Decimal(item[1]) for item in values)
+0299 |     values = [
+0300 |         (raw, value, score + (2 if Decimal(value) == largest else 0))
+0301 |         for raw, value, score in values
+0302 |     ]
+0303 |     return max(values, key=lambda item: (item[2], Decimal(item[1])))
+0304 |
+0305 |
+0306 | def valid_service_date(raw: str | None) -> str | None:
+0307 |     """Do not turn illegible OCR characters or impossible dates into facts."""
+0308 |     if not raw:
+0309 |         return None
+0310 |     if re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw.strip()):
+0311 |         try:
+0312 |             datetime.strptime(raw.strip(), "%Y-%m-%d")
+0313 |             return raw.strip()
+0314 |         except ValueError:
+0315 |             return None
+0316 |     match = re.fullmatch(r"\s*(\d{1,2})\s*[/.-]\s*(\d{1,2})\s*[/.-]\s*(\d{4}|\d{2})\s*", raw)
+0317 |     if not match:
+0318 |         return None
+0319 |     day, month, year = match.groups()
+0320 |     try:
+0321 |         datetime.strptime(f"{day}/{month}/{year}", "%d/%m/%Y" if len(year) == 4 else "%d/%m/%y")
+0322 |     except ValueError:
+0323 |         return None
+0324 |     return raw.strip()
+0325 |
+0326 |
+0327 | def extract_fields(
+0328 |     doc: TextDocument,
+0329 | ) -> tuple[list[ExtractedValue], str | None, str | None, int]:
+0330 |     fields: list[ExtractedValue] = []
+0331 |     for name, labels, confidence, monetary in FIELD_SPECS:
+0332 |         raw = None
+0333 |         # Validate each candidate before falling back to a less specific alias.
+0334 |         ordered_labels = sorted(labels, key=len, reverse=True) if name == "patient_name" else labels
+0335 |         for label in ordered_labels:
+0336 |             candidate = after_label(doc.text, (label,))
+0337 |             if name == "patient_name":
+0338 |                 candidate = patient_candidate(candidate)
+0339 |                 provider = after_label(doc.text, ("Doctor name", "Doctor", "Provider name", "Provider", "Facility"))
+0340 |                 if candidate and provider and candidate.casefold() == provider.casefold():
+0341 |                     candidate = None
+0342 |             if name == "service_date":
+0343 |                 candidate = valid_service_date(candidate)
+0344 |             if monetary and candidate:
+0345 |                 # A short alias must not consume "Amount VAT", "Total tax", etc.
+0346 |                 if not re.match(r"(?:MUR|USD|EUR|GBP|UGX|KES|TZS|Rs\.?|Shs\.?)?\s*\d", candidate, re.I):
+0347 |                     candidate = None
+0348 |             if candidate:
+0349 |                 raw = candidate
+0350 |                 if label in {"Name", "Full name", "Nom", "Amount", "Amt", "Sum", "Somme", "Montant"}:
+0351 |                     confidence = min(confidence, 0.65)
+0352 |                 break
+0353 |         if name == "patient_name":
+0354 |             raw = patient_candidate(raw)
+0355 |         normalized = normalize_money(raw) if monetary else raw
+0356 |         if raw and normalized:
+0357 |             fields.append(
+0358 |                 ExtractedValue(
+0359 |                     name,
+0360 |                     raw,
+0361 |                     normalized,
+0362 |                     min(confidence, doc.source_confidence),
+0363 |                     f"{doc.method}_label_rule",
+0364 |                     doc.document_id,
+0365 |                 )
+0366 |             )
+0367 |     doctor_heading = next((line.strip() for line in doc.text.splitlines()[:8] if re.match(r"^\s*Dr\.?\s*[A-Z]", line, re.I)), None)
+0368 |     if doctor_heading and any(field.field_name == "provider_name" and field.extraction_method.endswith("_label_rule") for field in fields):
+0369 |         # An explicit provider field stays authoritative; a generic stamp label
+0370 |         # such as Medecin is only a fallback when there is no clear heading.
+0371 |         if not after_label(doc.text, ("Provider name", "Provider", "Facility", "Hospital name", "Clinic name", "Doctor name", "Doctor")):
+0372 |             fields = [field for field in fields if field.field_name != "provider_name"]
+0373 |     if not any(field.field_name == "provider_name" for field in fields):
+0374 |         raw = provider_from_heading(doc.text)
+0375 |         if raw:
+0376 |             fields.append(
+0377 |                 ExtractedValue(
+0378 |                     "provider_name",
+0379 |                     raw,
+0380 |                     raw,
+0381 |                     min(0.88, doc.source_confidence),
+0382 |                     f"{doc.method}_heading_rule",
+0383 |                     doc.document_id,
+0384 |                 )
+0385 |             )
+0386 |     if not any(field.field_name == "claimed_amount" for field in fields):
+0387 |         candidate = ranked_amount(doc)
+0388 |         if candidate and candidate[2] >= 4:
+0389 |             raw, normalized, score = candidate
+0390 |             fields.append(
+0391 |                 ExtractedValue(
+0392 |                     "claimed_amount",
+0393 |                     raw,
+0394 |                     normalized,
+0395 |                     min(0.94, 0.70 + score * 0.02, doc.source_confidence),
+0396 |                     f"{doc.method}_ranked_monetary_candidate",
+0397 |                     doc.document_id,
+0398 |                 )
+0399 |             )
+0400 |     claimed = next(
+0401 |         (
+0402 |             field.normalized_value
+0403 |             for field in fields
+0404 |             if field.field_name == "claimed_amount"
+0405 |         ),
+0406 |         None,
+0407 |     )
+0408 |     invoice = next(
+0409 |         (
+0410 |             field.normalized_value
+0411 |             for field in fields
+0412 |             if field.field_name == "invoice_total"
+0413 |         ),
+0414 |         None,
+0415 |     )
+0416 |     warnings = 1 if claimed and invoice and claimed != invoice else 0
+0417 |     return fields, claimed, detected_currency(doc.text), warnings
 ```
 
 ## services/api/app/firebase.py
@@ -8648,9 +8886,9 @@ Symbols: `firebase_app`: L22–L31; `now`: L34–L35; `can_access_claim`: L38–
 
 ## services/api/app/hardening.py
 
-70 lines. SHA-256: `0c986b0a976aa570dedb2ae7643ccb53290287e0faf44b7265e7043877a666d6`.
+76 lines. SHA-256: `ca9975cf5b44aa1936623e8c6cd830ce1aee8d8ae1997568963362574cb72a69`.
 
-Symbols: `consume`: L14–L33; `security_defaults`: L36–L70
+Symbols: `consume`: L14–L33; `security_defaults`: L36–L76
 
 ```python
 0001 | """Request limits and safe response defaults for the single-instance pilot API."""
@@ -8663,7 +8901,7 @@ Symbols: `consume`: L14–L33; `security_defaults`: L36–L70
 0008 | import uuid
 0009 | from fastapi import Request
 0010 | from fastapi.responses import JSONResponse
-0011 | from .config import get_settings
+0011 | from .config import get_settings, maintenance_mode
 0012 |
 0013 |
 0014 | def consume(key, limit, seconds):
@@ -8691,38 +8929,44 @@ Symbols: `consume`: L14–L33; `security_defaults`: L36–L70
 0036 | async def security_defaults(request: Request, call_next):
 0037 |     route = request.url.path
 0038 |     request_id = uuid.uuid4().hex
-0039 |     if request.method == "POST" and (
-0040 |         route
-0041 |         in {
-0042 |             "/api/v1/auth/login",
-0043 |             "/api/v1/auth/signup",
-0044 |             "/api/v1/auth/forgot-password",
-0045 |             "/api/v1/auth/mfa/verify",
-0046 |             "/api/v1/profile/unlock",
-0047 |             "/api/v1/auth/verification-email",
-0048 |             "/api/v1/profile/password",
-0049 |         }
-0050 |         or route.endswith("/password")
-0051 |     ):
-0052 |         # Forwarded client headers are deliberately not trusted. Production reverse
-0053 |         # proxy configuration must supply a trusted client address to the ASGI server.
-0054 |         address = request.client.host if request.client else "unknown"
-0055 |         key = hashlib.sha256((address + ":" + route).encode()).hexdigest()
-0056 |         wait = await asyncio.to_thread(
-0057 |             consume, key, 30 if route.endswith("/login") else 10, 60
-0058 |         )
-0059 |         if wait:
-0060 |             return JSONResponse(
-0061 |                 {"detail": "Too many attempts. Please wait and try again."},
-0062 |                 status_code=429,
-0063 |                 headers={"Retry-After": str(wait), "Cache-Control": "no-store"},
-0064 |             )
-0065 |     response = await call_next(request)
-0066 |     response.headers["X-Request-ID"] = request_id
-0067 |     response.headers["X-Content-Type-Options"] = "nosniff"
-0068 |     response.headers["Referrer-Policy"] = "no-referrer"
-0069 |     response.headers["Cache-Control"] = "no-store"
-0070 |     return response
+0039 |     if maintenance_mode() and route.startswith("/api/v1/") and route != "/api/v1/health":
+0040 |         return JSONResponse(
+0041 |             {"detail": "ClaimLens is undergoing maintenance. Please try again shortly."},
+0042 |             status_code=503,
+0043 |             headers={"Retry-After": "60", "Cache-Control": "no-store", "X-Request-ID": request_id},
+0044 |         )
+0045 |     if request.method == "POST" and (
+0046 |         route
+0047 |         in {
+0048 |             "/api/v1/auth/login",
+0049 |             "/api/v1/auth/signup",
+0050 |             "/api/v1/auth/forgot-password",
+0051 |             "/api/v1/auth/mfa/verify",
+0052 |             "/api/v1/profile/unlock",
+0053 |             "/api/v1/auth/verification-email",
+0054 |             "/api/v1/profile/password",
+0055 |         }
+0056 |         or route.endswith("/password")
+0057 |     ):
+0058 |         # Forwarded client headers are deliberately not trusted. Production reverse
+0059 |         # proxy configuration must supply a trusted client address to the ASGI server.
+0060 |         address = request.client.host if request.client else "unknown"
+0061 |         key = hashlib.sha256((address + ":" + route).encode()).hexdigest()
+0062 |         wait = await asyncio.to_thread(
+0063 |             consume, key, 30 if route.endswith("/login") else 10, 60
+0064 |         )
+0065 |         if wait:
+0066 |             return JSONResponse(
+0067 |                 {"detail": "Too many attempts. Please wait and try again."},
+0068 |                 status_code=429,
+0069 |                 headers={"Retry-After": str(wait), "Cache-Control": "no-store"},
+0070 |             )
+0071 |     response = await call_next(request)
+0072 |     response.headers["X-Request-ID"] = request_id
+0073 |     response.headers["X-Content-Type-Options"] = "nosniff"
+0074 |     response.headers["Referrer-Policy"] = "no-referrer"
+0075 |     response.headers["Cache-Control"] = "no-store"
+0076 |     return response
 ```
 
 ## services/api/app/jobs.py
@@ -8864,7 +9108,7 @@ Symbols: `queue_record`: L15–L23; `enqueue`: L26–L30; `take_job`: L33–L82;
 
 ## services/api/app/main.py
 
-99 lines. SHA-256: `651370312a46157e4fbdce6047dd61f7699e8ba4faabcd3eadee3f24ada3c932`.
+99 lines. SHA-256: `0bdf010c6a841ace1ac6ae970ae244cc161c8ad84d78645d72842b5b69904af7`.
 
 Symbols: `lifespan`: L24–L47; `validation_error`: L60–L62; `root`: L85–L90; `health_check`: L94–L99
 
@@ -8879,7 +9123,7 @@ Symbols: `lifespan`: L24–L47; `validation_error`: L60–L62; `root`: L85–L90
 0008 | from fastapi.exceptions import RequestValidationError
 0009 | from fastapi.responses import JSONResponse
 0010 |
-0011 | from .config import get_settings
+0011 | from .config import get_settings, maintenance_mode
 0012 | from .routers import auth, claims, profile, workspace
 0013 | from .documents import router as documents_router
 0014 | from .routers.claim_tools import router as claim_tools_router
@@ -8898,14 +9142,14 @@ Symbols: `lifespan`: L24–L47; `validation_error`: L60–L62; `root`: L85–L90
 0027 |
 0028 |     worker = (
 0029 |         asyncio.create_task(worker_loop())
-0030 |         if os.getenv("PROCESSING_WORKER_ENABLED", "true").lower() == "true"
+0030 |         if not maintenance_mode() and os.getenv("PROCESSING_WORKER_ENABLED", "true").lower() == "true"
 0031 |         else None
 0032 |     )
 0033 |     from .push import push_loop
 0034 |
 0035 |     push_worker = (
 0036 |         asyncio.create_task(push_loop())
-0037 |         if os.getenv("PUSH_WORKER_ENABLED", "true").lower() == "true"
+0037 |         if not maintenance_mode() and os.getenv("PUSH_WORKER_ENABLED", "true").lower() == "true"
 0038 |         else None
 0039 |     )
 0040 |     yield
@@ -8972,9 +9216,9 @@ Symbols: `lifespan`: L24–L47; `validation_error`: L60–L62; `root`: L85–L90
 
 ## services/api/app/ocr.py
 
-54 lines. SHA-256: `690bdcec6ec672a25fa449775fd07741e427ffd6f67ac034829e69e5183e2638`.
+55 lines. SHA-256: `bd38442ab916fe4dce74040c47bcb0e73a2451d967fd0a90568bd711b136dc78`.
 
-Symbols: `_engine`: L13–L25; `extract_image`: L28–L54
+Symbols: `_engine`: L13–L25; `extract_image`: L28–L55
 
 ```python
 0001 | """Lazy, serialized PaddleOCR inference for uploaded images and rasterized PDFs."""
@@ -9005,32 +9249,33 @@ Symbols: `_engine`: L13–L25; `extract_image`: L28–L54
 0026 |
 0027 |
 0028 | def extract_image(content: bytes) -> tuple[str, str, float]:
-0029 |     from PIL import Image, UnidentifiedImageError
+0029 |     from PIL import Image, ImageOps, UnidentifiedImageError
 0030 |     from io import BytesIO
 0031 |
 0032 |     try:
 0033 |         with Image.open(BytesIO(content)) as source:
 0034 |             if source.width * source.height > 25_000_000:
 0035 |                 raise ValueError('This image is too large. Use an image under 25 megapixels.')
-0036 |     except (UnidentifiedImageError, Image.DecompressionBombError) as exc:
-0037 |         raise ValueError('The image could not be decoded. Upload a JPEG or PNG image.') from exc
-0038 |     import cv2
-0039 |     import numpy as np
-0040 |
-0041 |     image = cv2.imdecode(np.frombuffer(content, dtype=np.uint8), cv2.IMREAD_COLOR)
-0042 |     if image is None:
-0043 |         raise ValueError("The image could not be decoded. Upload a JPEG or PNG image.")
-0044 |     # A cached Paddle predictor must not be used by concurrent processing threads.
-0045 |     with _inference_lock:
-0046 |         results = list(_engine().predict(image))
-0047 |     lines: list[str] = []
-0048 |     scores: list[float] = []
-0049 |     for result in results:
-0050 |         for text, score in zip(result["rec_texts"], result["rec_scores"], strict=True):
-0051 |             if text.strip():
-0052 |                 lines.append(text.strip())
-0053 |                 scores.append(float(score))
-0054 |     return "\n".join(lines), "paddleocr", sum(scores) / len(scores) if scores else 0.0
+0036 |             # Phone photos often store rotation as metadata rather than pixels.
+0037 |             # Decode once and apply it before supplying BGR pixels to Paddle.
+0038 |             oriented = ImageOps.exif_transpose(source).convert("RGB")
+0039 |     except (UnidentifiedImageError, Image.DecompressionBombError) as exc:
+0040 |         raise ValueError('The image could not be decoded. Upload a JPEG or PNG image.') from exc
+0041 |     import cv2
+0042 |     import numpy as np
+0043 |
+0044 |     image = cv2.cvtColor(np.asarray(oriented), cv2.COLOR_RGB2BGR)
+0045 |     # A cached Paddle predictor must not be used by concurrent processing threads.
+0046 |     with _inference_lock:
+0047 |         results = list(_engine().predict(image))
+0048 |     lines: list[str] = []
+0049 |     scores: list[float] = []
+0050 |     for result in results:
+0051 |         for text, score in zip(result["rec_texts"], result["rec_scores"], strict=True):
+0052 |             if text.strip():
+0053 |                 lines.append(text.strip())
+0054 |                 scores.append(float(score))
+0055 |     return "\n".join(lines), "paddleocr", sum(scores) / len(scores) if scores else 0.0
 ```
 
 ## services/api/app/permissions.py
@@ -11922,35 +12167,37 @@ Symbols: `CurrentUser`: L18–L22; `get_current_user`: L25–L65
 
 ## services/api/app/serve.py
 
-24 lines. SHA-256: `bcb29a8e265c85cabc38886980b3ec81f6dab179603f08d12925e1db8c8772de`.
+26 lines. SHA-256: `82c9814b4b996aa26725c3e60e4d23513154cd5c386743db67d0b53123ce92a9`.
 
-Symbols: `main`: L11–L20
+Symbols: `main`: L12–L22
 
 ```python
 0001 | """Start the mobile API after PaddleOCR models are ready."""
 0002 |
 0003 | import argparse
 0004 | import logging
-0005 |
-0006 | import uvicorn
-0007 |
-0008 | from .ocr import _engine
-0009 |
+0005 | import os
+0006 |
+0007 | import uvicorn
+0008 |
+0009 | from .ocr import _engine
 0010 |
-0011 | def main() -> None:
-0012 |     parser = argparse.ArgumentParser(description=__doc__)
-0013 |     parser.add_argument("--host", default="127.0.0.1")
-0014 |     parser.add_argument("--port", type=int, default=8000)
-0015 |     args = parser.parse_args()
-0016 |     logging.basicConfig(level=logging.INFO)
-0017 |     logging.info("Loading PaddleOCR models before accepting uploads...")
-0018 |     _engine()
-0019 |     logging.info("PaddleOCR models are ready.")
-0020 |     uvicorn.run("app.main:app", host=args.host, port=args.port)
-0021 |
-0022 |
-0023 | if __name__ == "__main__":
-0024 |     main()
+0011 |
+0012 | def main() -> None:
+0013 |     parser = argparse.ArgumentParser(description=__doc__)
+0014 |     parser.add_argument("--host", default="127.0.0.1")
+0015 |     parser.add_argument("--port", type=int, default=os.getenv("PORT", "8000"))
+0016 |     args = parser.parse_args()
+0017 |     logging.basicConfig(level=logging.INFO)
+0018 |     logging.getLogger("httpx").setLevel(logging.WARNING)
+0019 |     logging.info("Loading PaddleOCR models before accepting uploads...")
+0020 |     _engine()
+0021 |     logging.info("PaddleOCR models are ready.")
+0022 |     uvicorn.run("app.main:app", host=args.host, port=args.port)
+0023 |
+0024 |
+0025 | if __name__ == "__main__":
+0026 |     main()
 ```
 
 ## services/api/app/workflow.py
@@ -12439,6 +12686,10 @@ Symbols: Configuration/resource file.
 
 ## Test-file inventory
 
+- `experiments/handwriting/test_amount_regions.py`
+- `experiments/handwriting/test_dataset.py`
+- `experiments/handwriting/test_metrics.py`
+- `experiments/handwriting/test_rimes_training.py`
 - `mobile/claimlens_mobile/test/account_forms_test.dart`
 - `mobile/claimlens_mobile/test/chat_test.dart`
 - `mobile/claimlens_mobile/test/claim_model_test.dart`
@@ -12446,6 +12697,7 @@ Symbols: Configuration/resource file.
 - `mobile/claimlens_mobile/test/extraction_workflow_test.dart`
 - `mobile/claimlens_mobile/test/logo_layout_test.dart`
 - `mobile/claimlens_mobile/test/network_recovery_test.dart`
+- `mobile/claimlens_mobile/test/ocr_review_workflow_test.dart`
 - `mobile/claimlens_mobile/test/readiness_ui_test.dart`
 - `mobile/claimlens_mobile/test/server_configuration_test.dart`
 - `mobile/claimlens_mobile/test/signup_navigation_test.dart`
@@ -12455,6 +12707,7 @@ Symbols: Configuration/resource file.
 - `services/api/tests/test_auth_guard.py`
 - `services/api/tests/test_chat.py`
 - `services/api/tests/test_chat_live.py`
+- `services/api/tests/test_cloud_startup.py`
 - `services/api/tests/test_extraction.py`
 - `services/api/tests/test_firebase_auth.py`
 - `services/api/tests/test_firebase_live.py`

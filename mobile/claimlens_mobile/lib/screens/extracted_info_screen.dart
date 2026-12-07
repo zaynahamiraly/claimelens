@@ -7,6 +7,7 @@ import '../services/api_client.dart';
 import 'claim_review_screen.dart';
 import '../services/workspace_service.dart';
 import 'document_preview_screen.dart';
+import '../widgets/ocr_review_hint.dart';
 
 class ExtractedInfoScreen extends StatefulWidget {
   const ExtractedInfoScreen({super.key, required this.reference});
@@ -27,6 +28,7 @@ class _ExtractedInfoScreenState extends State<ExtractedInfoScreen> {
   String? error;
   double? patientConfidence;
   double? providerConfidence;
+  bool patientNamesConflict = false;
   List<String> allowedCurrencies = [
     'MUR',
     'USD',
@@ -70,9 +72,23 @@ class _ExtractedInfoScreenState extends State<ExtractedInfoScreen> {
       if (!mounted) return;
       final patientField = _bestField(value, 'patient_name');
       final providerField = _bestField(value, 'provider_name');
-      patient.text = patientField?.normalizedValue ?? value.patientName;
+      final patientReadings = value.documents
+          .expand((d) => d.fields)
+          .where((f) =>
+              f.fieldName == 'patient_name' &&
+              f.normalizedValue.trim().isNotEmpty)
+          .map((f) => f.normalizedValue
+              .trim()
+              .toLowerCase()
+              .replaceAll(RegExp(r'\s+'), ' '))
+          .toSet();
+      patientNamesConflict = patientReadings.length > 1;
+      patient.text = patientNamesConflict
+          ? ''
+          : patientField?.normalizedValue ?? value.patientName;
       provider.text = providerField?.normalizedValue ?? value.providerName;
-      patientConfidence = patientField?.confidence;
+      patientConfidence =
+          patientNamesConflict ? null : patientField?.confidence;
       providerConfidence = providerField?.confidence;
       confirmations.clear();
       for (final document in value.documents) {
@@ -135,13 +151,22 @@ class _ExtractedInfoScreenState extends State<ExtractedInfoScreen> {
       value == null || value.trim().length < 2 ? 'Confirm this value.' : null;
 
   void _review() {
+    // ListView can dispose off-screen FormFields; validate controller values too.
+    if (_required(patient.text) != null || _required(provider.text) != null) {
+      formKey.currentState?.validate();
+      setState(() => error =
+          'Enter the patient and provider names after comparing the source documents.');
+      return;
+    }
     if (!formKey.currentState!.validate()) return;
     for (final confirmation in confirmations) {
       confirmation.amount = double.tryParse(
         amountControllers[confirmation.document.id]!.text.trim(),
       );
       if (confirmation.include &&
-          (confirmation.amount == null || confirmation.amount! <= 0)) {
+          (confirmation.amount == null ||
+              !confirmation.amount!.isFinite ||
+              confirmation.amount! <= 0)) {
         setState(() => error = 'Every included document needs a valid amount.');
         return;
       }
@@ -233,6 +258,19 @@ class _ExtractedInfoScreenState extends State<ExtractedInfoScreen> {
                           ),
                         ),
                         const SizedBox(height: 16),
+                        if (patientNamesConflict) ...[
+                          const Text(
+                            'Patient names differ between documents. Compare each source and enter the correct patient name.',
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        _SourceReadings(
+                          reference: widget.reference,
+                          documents: claim!.documents,
+                          initiallyExpanded: patientNamesConflict,
+                        ),
+                        const SizedBox(height: 16),
                         _ConfidenceField(
                           controller: patient,
                           label: 'Patient name',
@@ -313,9 +351,54 @@ class _ConfidenceField extends StatelessWidget {
         validator: validator,
         decoration: InputDecoration(
           labelText: label,
-          helperText: confidence == null
-              ? 'Not found by OCR - enter manually'
-              : 'OCR confidence ${(confidence! * 100).round()}%',
+          helperText: ocrReviewHint(confidence,
+              hasReading: controller.text.trim().isNotEmpty),
+          helperMaxLines: 3,
+        ),
+      );
+}
+
+class _SourceReadings extends StatelessWidget {
+  const _SourceReadings(
+      {required this.reference,
+      required this.documents,
+      required this.initiallyExpanded});
+  final String reference;
+  final List<ClaimDocument> documents;
+  final bool initiallyExpanded;
+
+  String reading(ClaimDocument document, String field) {
+    final values = document.fields
+        .where((f) => f.fieldName == field)
+        .map((f) => f.normalizedValue.trim())
+        .where((v) => v.isNotEmpty)
+        .toSet();
+    return values.isEmpty ? 'Not read' : values.join(' / ');
+  }
+
+  @override
+  Widget build(BuildContext context) => Card(
+        child: ExpansionTile(
+          initiallyExpanded: initiallyExpanded,
+          title: const Text('Compare source documents'),
+          subtitle:
+              const Text('Check names, dates and totals against the originals'),
+          children: documents
+              .map((document) => ListTile(
+                    isThreeLine: true,
+                    title: Text(document.originalName),
+                    subtitle: Text(
+                        'Patient reading: ${reading(document, 'patient_name')}\nProvider reading: ${reading(document, 'provider_name')}\nDate reading: ${reading(document, 'service_date')}'),
+                    trailing: const Icon(Icons.open_in_new),
+                    onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => DocumentPreviewScreen(
+                                reference: reference,
+                                documentId: document.id,
+                                name: document.originalName))),
+                  ))
+              .toList(),
         ),
       );
 }
@@ -390,7 +473,7 @@ class _DocumentEditor extends StatelessWidget {
             const SizedBox(height: 10),
             if (document.extractedAmount != null) ...[
               Text(
-                  'OCR amount: ${document.extractedCurrency ?? item.currency} ${document.extractedAmount!.toStringAsFixed(2)}'),
+                  'OCR amount: ${document.extractedAmount!.toStringAsFixed(2)} (${document.extractedCurrency ?? 'currency not read'})'),
               TextButton.icon(
                   onPressed: item.include
                       ? () {
@@ -403,6 +486,9 @@ class _DocumentEditor extends StatelessWidget {
                       ? 'Correction will be checked by a claims officer'
                       : 'Report incorrect amount')),
             ],
+            if (document.extractedAmount == null)
+              const Text(
+                  'No amount was read. Enter a proposal only if a payable total is visible in the source. Leave supporting documents excluded.'),
             Column(
               children: [
                 SizedBox(
@@ -417,9 +503,9 @@ class _DocumentEditor extends StatelessWidget {
                     ),
                     decoration: InputDecoration(
                       labelText: 'Proposed amount',
-                      helperText: document.amountConfidence == null
-                          ? 'Enter a proposal for the claims officer to check'
-                          : 'Confidence ${(document.amountConfidence! * 100).round()}%',
+                      helperText:
+                          '${ocrReviewHint(document.amountConfidence, hasReading: document.extractedAmount != null)}. A claims officer checks your proposal.',
+                      helperMaxLines: 4,
                     ),
                   ),
                 ),
@@ -447,6 +533,12 @@ class _DocumentEditor extends StatelessWidget {
                         : null,
                   ),
                 ),
+                if (document.extractedCurrency == null &&
+                    document.confirmedCurrency == null)
+                  const Padding(
+                      padding: EdgeInsets.only(top: 8),
+                      child: Text(
+                          'Currency was not read. Check the selected currency against your document.')),
               ],
             ),
             if (document.fields
@@ -476,10 +568,10 @@ class _DocumentEditor extends StatelessWidget {
                         controller: fieldControllers[field.id],
                         decoration: InputDecoration(
                           labelText: field.fieldName.replaceAll('_', ' '),
-                          helperText: field.extractionMethod ==
-                                  'human_corrected'
-                              ? 'Human corrected'
-                              : 'OCR confidence ${(field.confidence * 100).round()}%',
+                          helperText: ocrReviewHint(field.confidence,
+                              humanCorrected:
+                                  field.extractionMethod == 'human_corrected'),
+                          helperMaxLines: 3,
                         ),
                       ),
                     ),

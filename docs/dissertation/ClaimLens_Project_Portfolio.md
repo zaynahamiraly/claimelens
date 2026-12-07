@@ -668,6 +668,29 @@ The following primary sources support the technical background. Access date for 
 
 The portfolio-generation script appends the current endpoint catalogue, request/schema inventory, dependency manifests and file map. The separate source reference contains numbered source lines and symbol locations. Neither generated appendix includes private runtime files, credentials or user-uploaded evidence.
 
+## Implementation update — 7 December 2026
+
+The mobile extraction-review screen now flags differing patient readings across
+documents, leaves the patient name blank for explicit correction, and lists
+per-document readings with authenticated source previews. Unread currencies are
+identified as unread. Extraction scores are not presented as correctness
+probabilities. Required-value checks work after scrolling fields off-screen, and
+non-finite amount proposals are rejected. Existing reporting, staff verification
+and authorization rules remain in force.
+
+The full Flutter suite passed 48 tests and the analyzer found no issues. This
+UI update has not yet been installed or checked on a physical phone. See
+[the dated review verification](ClaimLens_OCR_Review_2026-12-07.md).
+
+Local handwriting experiments remain exploratory. Public-data fine-tuning
+regressed recognition and was rejected. A larger pretrained model improved some
+manually cropped totals but did not recover full names or the date. Automatic
+amount localization still did not establish reliable extraction. No experimental
+handwriting model or candidate proposer was enabled in the app. See the
+[public-data pilot](ClaimLens_Public_Handwriting_Pilot_2026-12-07.md),
+[pretrained-model comparison](ClaimLens_Pretrained_Handwriting_2026-12-07.md), and
+[automatic-region experiment](ClaimLens_Automatic_Amounts_2026-12-07.md).
+
 <!-- GENERATED APPENDICES -->
 
 ### 31.1 API endpoint catalogue
@@ -890,7 +913,7 @@ cryptography==50.0.2
 
 | `mobile/claimlens_mobile/lib/screens/document_preview_screen.dart` | 118 |
 
-| `mobile/claimlens_mobile/lib/screens/extracted_info_screen.dart` | 493 |
+| `mobile/claimlens_mobile/lib/screens/extracted_info_screen.dart` | 585 |
 
 | `mobile/claimlens_mobile/lib/screens/help_screen.dart` | 120 |
 
@@ -914,7 +937,7 @@ cryptography==50.0.2
 
 | `mobile/claimlens_mobile/lib/screens/splash_screen.dart` | 32 |
 
-| `mobile/claimlens_mobile/lib/screens/staff_review_screen.dart` | 233 |
+| `mobile/claimlens_mobile/lib/screens/staff_review_screen.dart` | 262 |
 
 | `mobile/claimlens_mobile/lib/screens/workspace_screens.dart` | 612 |
 
@@ -932,6 +955,8 @@ cryptography==50.0.2
 
 | `mobile/claimlens_mobile/lib/widgets/claimlens_logo.dart` | 50 |
 
+| `mobile/claimlens_mobile/lib/widgets/ocr_review_hint.dart` | 14 |
+
 | `mobile/claimlens_mobile/lib/widgets/session_guard.dart` | 157 |
 
 | `mobile/claimlens_mobile/lib/widgets/status_chip.dart` | 38 |
@@ -944,21 +969,21 @@ cryptography==50.0.2
 
 | `services/api/app/backups.py` | 157 |
 
-| `services/api/app/config.py` | 41 |
+| `services/api/app/config.py` | 49 |
 
 | `services/api/app/documents.py` | 175 |
 
-| `services/api/app/extraction.py` | 331 |
+| `services/api/app/extraction.py` | 417 |
 
 | `services/api/app/firebase.py` | 504 |
 
-| `services/api/app/hardening.py` | 70 |
+| `services/api/app/hardening.py` | 76 |
 
 | `services/api/app/jobs.py` | 128 |
 
 | `services/api/app/main.py` | 99 |
 
-| `services/api/app/ocr.py` | 54 |
+| `services/api/app/ocr.py` | 55 |
 
 | `services/api/app/permissions.py` | 41 |
 
@@ -986,7 +1011,7 @@ cryptography==50.0.2
 
 | `services/api/app/security.py` | 65 |
 
-| `services/api/app/serve.py` | 24 |
+| `services/api/app/serve.py` | 26 |
 
 | `services/api/app/workflow.py` | 451 |
 

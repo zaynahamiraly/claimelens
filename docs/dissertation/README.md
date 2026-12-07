@@ -8,6 +8,14 @@ For detailed implementation questions, attach **ClaimLens_Source_Reference.md** 
 
 Version 1.2 adds **ClaimLens_Support_Chat_Guide.md** and **ClaimLens_Chat_Workflow_QA.md**, covering shared client conversations, permissions, send recovery, interrupted uploads and the physical staff hand-off. **ClaimLens_QA_Report.md** preserves the earlier testing checkpoint.
 
+The 7 December 2026 update adds **ClaimLens_OCR_Review_2026-12-07.md** and dated
+handwriting experiment reports. These distinguish the new automated UI checks
+from historical phone/hosting evidence. `verification-results.json` remains the
+24 November checkpoint; it is not a claim that later UI or OCR experiments ran
+on the phone. The numbered source reference has been refreshed from the current
+working tree. Handwriting accuracy remains unresolved and no experimental model
+was enabled in the app.
+
 Regenerate from the repository root using the API Python environment:
 
 ```powershell

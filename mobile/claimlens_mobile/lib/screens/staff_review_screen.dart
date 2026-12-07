@@ -3,6 +3,7 @@ import 'document_preview_screen.dart';
 import '../models/claim.dart';
 import '../services/api_client.dart';
 import '../services/workspace_service.dart';
+import '../widgets/ocr_review_hint.dart';
 
 class StaffReviewScreen extends StatefulWidget {
   const StaffReviewScreen({super.key, required this.claim});
@@ -54,6 +55,28 @@ class _StaffReviewScreenState extends State<StaffReviewScreen> {
   }
 
   Future<void> save() async {
+    String? inputError;
+    if (name(patient.text) != null || name(provider.text) != null) {
+      inputError = 'Enter the patient and provider names before saving.';
+    } else if (widget.claim.documents.any((document) {
+      if (included[document.id] != true) return false;
+      final value = double.tryParse(amounts[document.id]!.text.trim());
+      return value == null ||
+          !value.isFinite ||
+          value <= 0 ||
+          !RegExp(r'^[A-Za-z]{3}$')
+              .hasMatch(currencies[document.id]!.text.trim());
+    })) {
+      inputError = 'Check the amount and currency for every included document.';
+    } else if (fields.values
+        .any((controller) => controller.text.trim().isEmpty)) {
+      inputError = 'Complete the extracted fields before saving.';
+    }
+    if (inputError != null) {
+      key.currentState?.validate();
+      setState(() => error = inputError);
+      return;
+    }
     if (!key.currentState!.validate()) return;
     setState(() {
       busy = true;
@@ -63,15 +86,17 @@ class _StaffReviewScreenState extends State<StaffReviewScreen> {
       await workspaceApi(context).post<dynamic>(
           '/claims/${widget.claim.reference}/actions/correct',
           data: {
-            'patient_name': patient.text,
-            'provider_name': provider.text,
+            'patient_name': patient.text.trim(),
+            'provider_name': provider.text.trim(),
             'documents': [
               for (final d in widget.claim.documents)
                 {
                   'id': d.id,
                   'include': included[d.id],
-                  'amount': included[d.id] == true ? amounts[d.id]!.text : null,
-                  'currency': currencies[d.id]!.text.toUpperCase()
+                  'amount': included[d.id] == true
+                      ? amounts[d.id]!.text.trim()
+                      : null,
+                  'currency': currencies[d.id]!.text.trim().toUpperCase()
                 }
             ],
             'fields': [
@@ -131,7 +156,7 @@ class _StaffReviewScreenState extends State<StaffReviewScreen> {
                                             .textTheme
                                             .titleMedium),
                                     Text(
-                                        'OCR amount: ${d.extractedCurrency ?? widget.claim.currency} ${d.extractedAmount?.toStringAsFixed(2) ?? "Not found"}'),
+                                        'OCR amount: ${d.extractedAmount?.toStringAsFixed(2) ?? "Not found"} (${d.extractedCurrency ?? "currency not read"})'),
                                     Text(
                                         'Client proposal: ${d.clientProposedCurrency ?? d.confirmedCurrency ?? widget.claim.currency} ${(d.clientProposedAmount ?? d.confirmedAmount)?.toStringAsFixed(2) ?? "Not supplied"}'),
                                     if (d.clientReportedIncorrectAmount)
@@ -139,21 +164,19 @@ class _StaffReviewScreenState extends State<StaffReviewScreen> {
                                           'Client reported an incorrect OCR amount. Compare the proposal with the source document.'),
                                     Text(
                                         '${friendlyLabel(d.documentType)} • ${friendlyLabel(d.extractionStatus)}'),
-                                    if (d.signedUrl != null)
-                                      TextButton.icon(
-                                          onPressed: () => Navigator.push(
-                                              context,
-                                              MaterialPageRoute(
-                                                  builder: (_) =>
-                                                      DocumentPreviewScreen(
-                                                          reference: widget
-                                                              .claim.reference,
-                                                          documentId: d.id,
-                                                          name:
-                                                              d.originalName))),
-                                          icon: const Icon(Icons.open_in_new),
-                                          label: const Text(
-                                              'Compare source document')),
+                                    TextButton.icon(
+                                        onPressed: () => Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                                builder: (_) =>
+                                                    DocumentPreviewScreen(
+                                                        reference: widget
+                                                            .claim.reference,
+                                                        documentId: d.id,
+                                                        name: d.originalName))),
+                                        icon: const Icon(Icons.open_in_new),
+                                        label: const Text(
+                                            'Compare source document')),
                                     if (d.duplicateOf != null)
                                       const Text(
                                           'Duplicate evidence is excluded from the total.'),
@@ -176,7 +199,9 @@ class _StaffReviewScreenState extends State<StaffReviewScreen> {
                                             included[d.id] == true &&
                                                     (double.tryParse(v ?? '') ==
                                                             null ||
-                                                        double.parse(v!) <= 0)
+                                                        !double.parse(v!)
+                                                            .isFinite ||
+                                                        double.parse(v) <= 0)
                                                 ? 'Enter a positive amount'
                                                 : null),
                                     const SizedBox(height: 12),
@@ -207,8 +232,12 @@ class _StaffReviewScreenState extends State<StaffReviewScreen> {
                                                           labelText:
                                                               friendlyLabel(
                                                                   f.fieldName),
-                                                          helperText:
-                                                              '${(f.confidence * 100).round()}% extraction confidence'),
+                                                          helperText: ocrReviewHint(
+                                                              f.confidence,
+                                                              humanCorrected: f
+                                                                      .extractionMethod ==
+                                                                  'human_corrected'),
+                                                          helperMaxLines: 3),
                                                       validator: (v) => v ==
                                                                   null ||
                                                               v.trim().isEmpty

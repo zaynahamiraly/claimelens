@@ -29,6 +29,9 @@ Statuses: uploaded, processing, review required, information required, informati
 received, verified, approved, rejected, payment pending, paid, processing failed.
 Draft extraction failures can be retried from the claim details screen.
 
+See [OCR review and correction](ocr-review-workflow.md) for source comparison,
+conflicting patient readings, unread currencies and validation after scrolling.
+
 ## Workspace tools
 
 - Claims: search reference/patient/provider, filter every status, filter assignment,
