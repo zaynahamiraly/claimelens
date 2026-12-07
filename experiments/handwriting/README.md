@@ -102,7 +102,15 @@ public line transcriptions and supplied train/validation/test partitions. Its
 licence is **CC-BY-NC-4.0**: use for non-commercial dissertation research;
 commercial deployment requires a separate licence review. It is not a medical
 prescription dataset. Preserve the official partitions and report medical tests
-separately. Public data has not yet been used for fine-tuning in this experiment.
+separately. A bounded public-data fine-tuning pilot has now run; it regressed
+recognition and was rejected. See [the measured results](public-pilot-2026-12-07.md).
+
+For public line training, pass `--rimes-archive OFFICIAL_ARCHIVE` to
+`train_lines.py`. The manifest must come from the official line export. This
+mode validates image bytes, transcriptions, document identifiers, licence and
+partition membership against the archive. It does not invent patient/date/total
+labels or physician identities for correspondence text. The medical-data
+review and leakage guards remain in place for the normal training mode.
 
 The official archive was downloaded and its published checksum and ZIP CRCs
 verified on 7 December 2026. `export_rimes.py ARCHIVE NEW_PRIVATE_DIRECTORY

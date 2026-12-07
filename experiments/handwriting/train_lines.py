@@ -15,16 +15,21 @@ def main():
     parser.add_argument("--model", default="microsoft/trocr-small-handwritten")
     parser.add_argument("--epochs", type=int, choices=range(1, 11), default=3)
     parser.add_argument("--exploratory", action="store_true", help="Tiny-data experiment only; never evidence of deployment readiness")
+    parser.add_argument("--rimes-archive", type=Path, help="Validate public line data against the official RIMES archive")
     args = parser.parse_args()
     rows = json.loads(args.manifest.read_text(encoding="utf-8"))
-    summary = audit(rows, args.manifest.parent)
-    minimum = 3 if args.exploratory else 10
-    if summary["writer_groups"] < minimum or summary["unreviewed_crops"] or summary["unreviewed_labels"]:
-        parser.error(f"Need at least {minimum} independent writer groups and visually verified crops/transcriptions. This is an experimental guard, not an accuracy guarantee.")
-    for split in ["train", "validation", "test"]:
-        available = {row["field"] for row in rows if row.get("split") == split}
-        if not available or (not args.exploratory and available != FIELDS):
-            parser.error("Each split must contain every field type")
+    if args.rimes_archive:
+        from rimes_training import audit_public
+        summary = audit_public(rows, args.manifest.parent, args.rimes_archive)
+    else:
+        summary = audit(rows, args.manifest.parent)
+        minimum = 3 if args.exploratory else 10
+        if summary["writer_groups"] < minimum or summary["unreviewed_crops"] or summary["unreviewed_labels"]:
+            parser.error(f"Need at least {minimum} independent writer groups and visually verified crops/transcriptions. This is an experimental guard, not an accuracy guarantee.")
+        for split in ["train", "validation", "test"]:
+            available = {row["field"] for row in rows if row.get("split") == split}
+            if not available or (not args.exploratory and available != FIELDS):
+                parser.error("Each split must contain every field type")
     if args.output.exists():
         parser.error("Use a new private output directory")
 
@@ -65,7 +70,7 @@ def main():
         model.train()
         random.shuffle(train)
         total = 0
-        for row in train:
+        for step, row in enumerate(train, 1):
             pixels, labels = inputs(row)
             optimizer.zero_grad(set_to_none=True)
             loss = model(pixel_values=pixels, labels=labels).loss
@@ -75,6 +80,8 @@ def main():
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1)
             optimizer.step()
             total += loss.item()
+            if step % 16 == 0:
+                print(json.dumps(dict(epoch=epoch+1, step=step, training_lines=len(train))),flush=True)
         model.eval()
         with torch.inference_mode():
             losses = [model(pixel_values=pixels, labels=labels).loss.item()
