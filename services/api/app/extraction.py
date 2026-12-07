@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
+from datetime import datetime
 
 
 @dataclass(frozen=True)
@@ -221,7 +222,7 @@ def patient_candidate(raw: str | None) -> str | None:
     )[0].strip()
     if re.search(r"\b(?:hospital|clinic|centre|center|pharmacy|laboratory|doctor|provider|facility)\b|^Dr\.?\s", raw, re.I):
         return None
-    if re.match(r"(?:name|number|no\.?|id|ref|age)\b", raw, re.I):
+    if re.match(r"(?:name|number|no\.?|id|ref|age|address|adress|date|gender|sex|tel|phone)\b", raw, re.I):
         return None
     if ':' in raw or not re.search(r"[^\W\d_]", raw, re.UNICODE):
         return None
@@ -230,6 +231,11 @@ def patient_candidate(raw: str | None) -> str | None:
 
 def provider_from_heading(text: str) -> str | None:
     lines = [line.strip() for line in text.splitlines() if line.strip()]
+    # Printed letterheads can be interleaved with address columns by OCR.
+    # Prefer a doctor heading over the first arbitrary line or a fuzzy stamp.
+    for line in lines[:8]:
+        if re.match(r"^Dr\.?\s*[A-Z]", line, re.I) and not re.search(r"\b(?:patient|name\s*:)\b", line, re.I):
+            return line
     for line in lines:
         match = re.search(r"\bFor\s*:\s*(.+)$", line, re.I)
         if match:
@@ -247,7 +253,7 @@ def provider_from_heading(text: str) -> str | None:
         min(len(lines), 6),
     )
     excluded = re.compile(
-        r"\b(address|street|road|tel|phone|fax|email|brn|date|patient|member|invoice|payment|cash|cheque|balance|thanks|sign)\b",
+        r"\b(address|adress|cnr|corner|streets?|road|tel|phone|fax|email|brn|date|patient|member|invoice|payment|cash|cheque|balance|thanks|sign)\b",
         re.I,
     )
     return next(
@@ -297,6 +303,27 @@ def ranked_amount(doc: TextDocument) -> tuple[str, str, int] | None:
     return max(values, key=lambda item: (item[2], Decimal(item[1])))
 
 
+def valid_service_date(raw: str | None) -> str | None:
+    """Do not turn illegible OCR characters or impossible dates into facts."""
+    if not raw:
+        return None
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw.strip()):
+        try:
+            datetime.strptime(raw.strip(), "%Y-%m-%d")
+            return raw.strip()
+        except ValueError:
+            return None
+    match = re.fullmatch(r"\s*(\d{1,2})\s*[/.-]\s*(\d{1,2})\s*[/.-]\s*(\d{4}|\d{2})\s*", raw)
+    if not match:
+        return None
+    day, month, year = match.groups()
+    try:
+        datetime.strptime(f"{day}/{month}/{year}", "%d/%m/%Y" if len(year) == 4 else "%d/%m/%y")
+    except ValueError:
+        return None
+    return raw.strip()
+
+
 def extract_fields(
     doc: TextDocument,
 ) -> tuple[list[ExtractedValue], str | None, str | None, int]:
@@ -312,6 +339,8 @@ def extract_fields(
                 provider = after_label(doc.text, ("Doctor name", "Doctor", "Provider name", "Provider", "Facility"))
                 if candidate and provider and candidate.casefold() == provider.casefold():
                     candidate = None
+            if name == "service_date":
+                candidate = valid_service_date(candidate)
             if monetary and candidate:
                 # A short alias must not consume "Amount VAT", "Total tax", etc.
                 if not re.match(r"(?:MUR|USD|EUR|GBP|UGX|KES|TZS|Rs\.?|Shs\.?)?\s*\d", candidate, re.I):
@@ -335,6 +364,12 @@ def extract_fields(
                     doc.document_id,
                 )
             )
+    doctor_heading = next((line.strip() for line in doc.text.splitlines()[:8] if re.match(r"^\s*Dr\.?\s*[A-Z]", line, re.I)), None)
+    if doctor_heading and any(field.field_name == "provider_name" and field.extraction_method.endswith("_label_rule") for field in fields):
+        # An explicit provider field stays authoritative; a generic stamp label
+        # such as Medecin is only a fallback when there is no clear heading.
+        if not after_label(doc.text, ("Provider name", "Provider", "Facility", "Hospital name", "Clinic name", "Doctor name", "Doctor")):
+            fields = [field for field in fields if field.field_name != "provider_name"]
     if not any(field.field_name == "provider_name" for field in fields):
         raw = provider_from_heading(doc.text)
         if raw:

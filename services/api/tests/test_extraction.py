@@ -61,6 +61,28 @@ def test_tax_only_label_is_not_an_amount_alias():
     assert amount is None
 
 
+def test_ocr_address_column_and_stamp_do_not_replace_doctor_heading():
+    text = "Cnr. Example Street\nDr. A. Example\nDental Surgeon\nName:\nAdress\nMedecin Unclearstamp\nDate: 85/6"
+    fields, amount, *_ = extract_fields(TextDocument("scan", text))
+    values = {f.field_name: f.normalized_value for f in fields}
+    assert values["provider_name"] == "Dr. A. Example"
+    assert "patient_name" not in values
+    assert "service_date" not in values
+    assert amount is None
+
+
+@pytest.mark.parametrize("date", ["31/02/26", "Z0/03./26", "85/6", "02.0426"])
+def test_unreadable_or_invalid_dates_are_not_accepted(date):
+    fields, *_ = extract_fields(TextDocument("scan", "Date: " + date))
+    assert not any(f.field_name == "service_date" for f in fields)
+
+
+@pytest.mark.parametrize("date", ["20/03/26", "20/03/2026", "02.04.26", "2026-03-20"])
+def test_valid_local_dates_are_preserved(date):
+    fields, *_ = extract_fields(TextDocument("scan", "Date: " + date))
+    assert next(f.normalized_value for f in fields if f.field_name == "service_date") == date
+
+
 def test_invoice_fields_are_extracted_from_document_content() -> None:
     text = """Vacoa Family Practice
 FACTURE / INVOICE
