@@ -13,17 +13,23 @@ def main():
     parser.add_argument("manifest", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--model", default="microsoft/trocr-small-handwritten")
+    parser.add_argument("--split", choices=["train", "validation", "test"])
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Choose a new private output file; existing reports are not overwritten.")
     rows = json.loads(args.manifest.read_text(encoding="utf-8"))
+    if args.split:
+        rows = [row for row in rows if row.get("split") == args.split]
+    if not rows:
+        parser.error("No samples to evaluate")
     import torch
     from PIL import Image, ImageOps
     from transformers import TrOCRProcessor, VisionEncoderDecoderModel
 
     torch.set_num_threads(4)
     processor = TrOCRProcessor.from_pretrained(args.model)
-    model = VisionEncoderDecoderModel.from_pretrained(args.model, use_safetensors=False)
+    local_safe = any(Path(args.model).glob("*.safetensors"))
+    model = VisionEncoderDecoderModel.from_pretrained(args.model, use_safetensors=local_safe)
     model.eval()
     report = []
     for index, row in enumerate(rows):
