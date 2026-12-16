@@ -1,3 +1,5 @@
+// File purpose: Checks role-specific workspace navigation and the options shown for each account.
+
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:dio/dio.dart';

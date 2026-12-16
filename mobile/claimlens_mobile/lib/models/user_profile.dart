@@ -1,4 +1,6 @@
-class UserProfile {
+// File purpose: Reads the user's identity, role, account status, permissions, and preferences.
+
+  class UserProfile {
   const UserProfile({
     required this.id,
     required this.displayName,

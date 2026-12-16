@@ -1,9 +1,12 @@
+// File purpose: Requests a password reset email for an existing account.
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
 import '../services/api_client.dart';
 
+// Defines the password recovery screen used in this part of the app.
 class PasswordRecoveryScreen extends StatefulWidget {
   const PasswordRecoveryScreen({super.key, this.initialEmail = ''});
   final String initialEmail;
@@ -11,18 +14,21 @@ class PasswordRecoveryScreen extends StatefulWidget {
   State<PasswordRecoveryScreen> createState() => _PasswordRecoveryScreenState();
 }
 
+// Keeps the changing values and actions for this screen or widget.
 class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
   final form = GlobalKey<FormState>();
   late final email = TextEditingController(text: widget.initialEmail);
   bool busy = false;
   String? error, message;
 
+  // Release controllers, timers, or listeners owned by this screen when it closes.
   @override
   void dispose() {
     email.dispose();
     super.dispose();
   }
 
+  // Validate the email and request a password reset message.
   Future<void> submit() async {
     if (busy || !form.currentState!.validate()) return;
     setState(() {
@@ -49,6 +55,7 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
     }
   }
 
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Reset password')),

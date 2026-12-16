@@ -1,3 +1,5 @@
+# File purpose: Checks character error calculations and supported amount and date comparison rules.
+
 from importlib.util import spec_from_file_location, module_from_spec
 from pathlib import Path
 

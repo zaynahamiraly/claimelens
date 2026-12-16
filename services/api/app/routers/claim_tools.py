@@ -1,3 +1,5 @@
+# File purpose: Handles draft details, business settings, source previews, receipts, and appeals.
+
 """Claim information, source previews, receipts, and controlled appeals."""
 
 import asyncio
@@ -18,6 +20,7 @@ from .workspace import administrator
 router = APIRouter(tags=["claim tools"])
 
 
+# Member, policy, treatment, and description fields for an editable draft.
 class ClaimInformation(BaseModel):
     member_number: str = Field(default="", max_length=80)
     policy_number: str = Field(default="", max_length=80)
@@ -25,6 +28,7 @@ class ClaimInformation(BaseModel):
     description: str = Field(default="", max_length=2000)
 
 
+# Configurable claim requirements, currencies, appeal limits, and help text.
 class BusinessSettings(BaseModel):
     require_member_number: bool = False
     require_policy_number: bool = False
@@ -45,6 +49,7 @@ class BusinessSettings(BaseModel):
     )
 
 
+# Load saved claim requirements or use the defined defaults.
 async def business_settings(store):
     snapshot = await asyncio.to_thread(
         store.db.collection("configuration").document("business").get
@@ -54,11 +59,13 @@ async def business_settings(store):
     ).model_dump(mode="json")
 
 
+# Return the business settings used by the app's help and claim forms.
 @router.get("/settings")
 async def settings(request: Request, user: CurrentUser = Depends(get_current_user)):
     return await business_settings(FirebaseGateway(request))
 
 
+# Validate and save administrator changes to the business settings.
 @router.put("/settings")
 async def edit_settings(
     payload: BusinessSettings,
@@ -84,6 +91,7 @@ async def edit_settings(
     return values
 
 
+# Save the owner's editable draft information after checking the claim stage.
 @router.put("/claims/{reference}/information")
 async def information(
     reference: str,
@@ -99,6 +107,7 @@ async def information(
         raise HTTPException(422, "The treatment date cannot be in the future.")
     ref = store.db.collection("claims").document(claim["id"])
 
+    # Recheck the draft stage and save the entered claim details together.
     @firestore.transactional
     def save(transaction):
         current = ref.get(transaction=transaction).to_dict()
@@ -117,10 +126,12 @@ async def information(
     return {"message": "Draft information saved."}
 
 
+# The explanation accepted when the client challenges an eligible rejection.
 class Appeal(BaseModel):
     reason: str = Field(min_length=10, max_length=2000)
 
 
+# Reopen an eligible rejected claim within the configured appeal limit.
 @router.post("/claims/{reference}/appeal")
 async def appeal(
     reference: str,
@@ -135,6 +146,7 @@ async def appeal(
     policy = await business_settings(store)
     ref = store.db.collection("claims").document(claim["id"])
 
+    # Check appeal eligibility and save the reopened claim and its appeal record together.
     @firestore.transactional
     def submit(transaction):
         current = ref.get(transaction=transaction).to_dict()
@@ -181,6 +193,7 @@ async def appeal(
     return {"message": "Appeal submitted to the review queue."}
 
 
+# Return an allowed source document for review without making it public.
 @router.get("/claims/{reference}/documents/{identifier}/preview")
 async def preview(
     reference: str,
@@ -203,6 +216,7 @@ async def preview(
     row = rows[0]
     content = await store.download(row["storage_path"])
 
+    # Build the requested document or receipt response after the access checks.
     def render():
         if row["mime_type"] == "application/pdf":
             import pymupdf
@@ -253,6 +267,7 @@ async def preview(
     )
 
 
+# Create a receipt from the saved claim information.
 @router.get("/claims/{reference}/receipt")
 async def receipt(
     reference: str, request: Request, user: CurrentUser = Depends(get_current_user)
@@ -262,6 +277,7 @@ async def receipt(
     if claim["status"] in {"UPLOADED", "PROCESSING", "PROCESSING_FAILED"}:
         raise HTTPException(409, "A receipt is available after submission.")
 
+    # Render the claim receipt using the saved claim values.
     def create():
         import pymupdf
 
@@ -298,12 +314,14 @@ async def receipt(
     )
 
 
+# Return the claim receipt as a file that the mobile app can display.
 @router.get("/claims/{reference}/receipt/preview")
 async def receipt_preview(
     reference: str, request: Request, user: CurrentUser = Depends(get_current_user)
 ):
     pdf = await receipt(reference, request, user)
 
+    # Build the requested document or receipt response after the access checks.
     def render():
         import pymupdf
 

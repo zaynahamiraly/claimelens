@@ -1,3 +1,5 @@
+# File purpose: Stores encrypted documents locally and checks permission or a signed link before download.
+
 """Private local document storage for the no-billing development setup."""
 
 from __future__ import annotations
@@ -23,11 +25,14 @@ _key_lock = Lock()
 router = APIRouter(prefix="/documents", tags=["documents"])
 
 
+# Local storage that protects document bytes and keeps their metadata.
 class LocalDocuments:
+    # Keep the settings and connections needed by this object.
     def __init__(self, root: str | Path, public_api_url: str):
         self.root = Path(root).resolve()
         self.public_api_url = public_api_url.rstrip("/")
 
+    # Find the local file path while keeping it inside the storage folder.
     def file(self, path: str) -> Path:
         # Storage paths are constructed by the API as uid/claim-id/random-name.
         parts = path.split("/")
@@ -41,6 +46,7 @@ class LocalDocuments:
             raise HTTPException(403, "Invalid document link.")
         return target
 
+    # Find the metadata path for this stored document.
     def _metadata(self, path: str) -> Path:
         return (
             self.root
@@ -48,6 +54,7 @@ class LocalDocuments:
             / (hashlib.sha256(path.encode()).hexdigest() + ".json")
         )
 
+    # Build the encryption tool used to protect stored document bytes.
     def _cipher(self):
         key = os.getenv("DOCUMENT_ENCRYPTION_KEY")
         if key:
@@ -64,6 +71,7 @@ class LocalDocuments:
                     stream.write(Fernet.generate_key())
             return Fernet(path.read_bytes())
 
+    # Load or create the private key used to sign document links.
     def _key(self) -> bytes:
         with _key_lock:
             self.root.mkdir(parents=True, exist_ok=True)
@@ -76,6 +84,7 @@ class LocalDocuments:
                     stream.write(secrets.token_bytes(32))
             return key_path.read_bytes()
 
+    # Save document bytes and their metadata in the configured document store.
     def upload(self, path: str, content: bytes, content_type: str):
         target = self.file(path)
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -93,6 +102,7 @@ class LocalDocuments:
             target.unlink(missing_ok=True)
             raise
 
+    # Read and decrypt this document from the local store.
     def download(self, path: str) -> bytes:
         target = self.file(path)
         if not target.is_file():
@@ -109,15 +119,18 @@ class LocalDocuments:
                 )
         return content
 
+    # Delete this stored document and its metadata.
     def delete(self, path: str):
         self.file(path).unlink(missing_ok=True)
         self._metadata(path).unlink(missing_ok=True)
 
+    # Sign the document path and expiry so a link cannot be silently changed.
     def _signature(self, path: str, expires: int) -> str:
         return hmac.new(
             self._key(), f"{path}\n{expires}".encode(), hashlib.sha256
         ).hexdigest()
 
+    # Create a temporary download link for a stored document.
     def signed_url(self, path: str, expires_in: int = 300) -> str:
         self.file(path)
         expires = int(time.time()) + min(300, max(1, expires_in))
@@ -134,6 +147,7 @@ class LocalDocuments:
             )
         )
 
+    # Reject an expired or changed signed document link.
     def verify(self, document: str, expires: int, signature: str) -> tuple[Path, str]:
         try:
             path = base64.b64decode(
@@ -154,11 +168,13 @@ class LocalDocuments:
         return target, metadata["content_type"]
 
 
+# Open the local document store using the configured storage folder.
 def document_store():
     settings = get_settings()
     return LocalDocuments(settings.document_storage_path, settings.public_api_url)
 
 
+# Check document access before sending the stored file to the caller.
 @router.get("/download")
 def download_document(document: str, expires: int, signature: str):
     store = document_store()

@@ -1,3 +1,5 @@
+// File purpose: Shows a reusable claim summary card that opens the claim details.
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -5,10 +7,12 @@ import '../models/claim.dart';
 import '../screens/claim_details_screen.dart';
 import 'status_chip.dart';
 
+// Defines the claim card used in this part of the app.
 class ClaimCard extends StatelessWidget {
   const ClaimCard({super.key, required this.claim});
   final ClaimSummary claim;
 
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) => Card(
         clipBehavior: Clip.antiAlias,

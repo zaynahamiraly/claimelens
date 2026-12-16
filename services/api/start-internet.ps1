@@ -1,3 +1,5 @@
+# File purpose: Starts a temporary development HTTPS tunnel and writes its build address; the computer must stay on.
+
 param(
     [string]$PythonPath = (Join-Path $PSScriptRoot '.venv-paddle\Scripts\python.exe')
 )

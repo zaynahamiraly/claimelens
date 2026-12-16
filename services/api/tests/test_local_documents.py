@@ -1,3 +1,5 @@
+# File purpose: Checks private document storage, encryption, signed links, and backup behaviour.
+
 from urllib.parse import parse_qs, urlparse
 import base64
 import pytest

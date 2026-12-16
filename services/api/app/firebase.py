@@ -1,3 +1,5 @@
+# File purpose: Connects to Firebase and reads or updates Firestore records with claim access checks.
+
 """Firebase Admin persistence. Client authorization is enforced here and in routes."""
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ from .config import get_settings
 from .documents import document_store
 
 
+# Open the configured Firebase project once and reuse its connection.
 @lru_cache
 def firebase_app():
     settings = get_settings()
@@ -31,10 +34,12 @@ def firebase_app():
     )
 
 
+# Return the current time in a consistent UTC format for saved records.
 def now():
     return datetime.now(timezone.utc).isoformat()
 
 
+# Check whether the owner or this staff role may view the claim.
 def can_access_claim(user, claim):
     if user.profile.role == "client":
         return claim.get("client_id") == user.id
@@ -48,29 +53,35 @@ def can_access_claim(user, claim):
     return user.profile.role in {"supervisor", "administrator"}
 
 
+# Shared access to Firestore and documents for the current request.
 class FirebaseGateway:
+    # Keep the settings and connections needed by this object.
     def __init__(self, request):
         self.settings = get_settings()
         self.app = firebase_app()
         self.db = firestore.client(self.app)
         self.user = getattr(request.state, "current_user", None)
 
+    # Require a signed-in user before reading protected records.
     def _user(self):
         if self.user is None:
             raise HTTPException(401, "Authentication required.")
         return self.user
 
+    # Return the saved profile for the requested or signed-in user.
     async def profile(self, uid):
         snapshot = await asyncio.to_thread(
             self.db.collection("profiles").document(uid).get
         )
         return snapshot.to_dict() if snapshot.exists else None
 
+    # Create a client profile only if the Firebase user has no saved profile yet.
     async def ensure_profile(
         self, uid, display_name, email, *, verification_required=False
     ):
         ref = self.db.collection("profiles").document(uid)
 
+        # Create the missing client profile within the same database transaction.
         @firestore.transactional
         def ensure(transaction):
             snapshot = ref.get(transaction=transaction)
@@ -90,6 +101,7 @@ class FirebaseGateway:
 
         return await asyncio.to_thread(ensure, self.db.transaction())
 
+    # Read or change supported Firestore collections and apply claim access checks.
     async def records(
         self, method, collection, *, service=False, params=None, json=None
     ):
@@ -109,6 +121,7 @@ class FirebaseGateway:
         user = None if service else self._user()
         params = params or {}
 
+        # Run the checked database operation in a worker thread so the API can handle other requests.
         def run():
             query = self.db.collection(collection)
             for key, expression in params.items():
@@ -251,28 +264,34 @@ class FirebaseGateway:
 
         return await asyncio.to_thread(run)
 
+    # Save document bytes and their metadata in the configured document store.
     async def upload(self, path, content, content_type):
         if not path.startswith(self._user().id + "/"):
             raise HTTPException(403, "Invalid document path.")
         await asyncio.to_thread(document_store().upload, path, content, content_type)
 
+    # Read a stored document through the shared document store.
     async def download(self, path):
         return await asyncio.to_thread(document_store().download, path)
 
+    # Remove the stored files listed by their object paths.
     async def delete_objects(self, paths):
         for path in paths:
             if not path.startswith(self._user().id + "/"):
                 raise HTTPException(403, "Invalid document path.")
             await asyncio.to_thread(document_store().delete, path)
 
+    # Create a temporary download link for a stored document.
     async def signed_url(self, path, expires_in=300):
         # Called only after the claim route has authorized access to its documents.
         return await asyncio.to_thread(document_store().signed_url, path, expires_in)
 
+    # Reserve a claim for OCR so two requests do not process it at once.
     async def acquire_processing(self, claim_id):
         user = self._user()
         ref = self.db.collection("claims").document(claim_id)
 
+        # Reserve processing only if the claim is still in an eligible stage.
         @firestore.transactional
         def acquire(transaction):
             snapshot = ref.get(transaction=transaction)
@@ -287,9 +306,11 @@ class FirebaseGateway:
 
         await asyncio.to_thread(acquire, self.db.transaction())
 
+    # Reserve an editable draft before deleting its files and records.
     async def reserve_draft_deletion(self, claim_id):
         user = self._user()
         ref = self.db.collection('claims').document(claim_id)
+        # Reserve draft deletion only if its state still allows removal.
         @firestore.transactional
         def reserve(transaction):
             snapshot = ref.get(transaction=transaction)
@@ -300,6 +321,7 @@ class FirebaseGateway:
             return claim['status']
         return await asyncio.to_thread(reserve, self.db.transaction())
 
+    # Check document ownership and chosen amounts before saving the confirmed claim.
     async def confirm(self, claim_id, payload):
         user = self._user()
         if user.profile.verification_required and not user.profile.email_verified:
@@ -309,6 +331,7 @@ class FirebaseGateway:
         policy = await business_settings(self)
         ref = self.db.collection("claims").document(claim_id)
 
+        # Check document ownership and chosen amounts before saving the confirmed claim.
         @firestore.transactional
         def confirm(transaction):
             snapshot = ref.get(transaction=transaction)

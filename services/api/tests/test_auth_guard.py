@@ -1,3 +1,5 @@
+# File purpose: Checks that protected requests reject missing or invalid sessions and inactive accounts.
+
 from fastapi.testclient import TestClient
 
 from app.main import app

@@ -1,3 +1,5 @@
+# File purpose: Loads the PaddleOCR models and reads text from correctly oriented document images.
+
 """Lazy, serialized PaddleOCR inference for uploaded images and rasterized PDFs."""
 
 from functools import lru_cache
@@ -9,6 +11,7 @@ from .config import get_settings
 _inference_lock = Lock()
 
 
+# Load and reuse the PaddleOCR detector and text reader.
 @lru_cache(maxsize=1)
 def _engine():
     # Keep text-only PDF/DOCX extraction usable without loading the OCR models.
@@ -25,6 +28,7 @@ def _engine():
     )
 
 
+# Correct image orientation and ask PaddleOCR for text and reading scores.
 def extract_image(content: bytes) -> tuple[str, str, float]:
     from PIL import Image, ImageOps, UnidentifiedImageError
     from io import BytesIO

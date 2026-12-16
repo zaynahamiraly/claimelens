@@ -1,7 +1,10 @@
+// File purpose: Builds shared forms from field descriptions and returns the entered values.
+
 import 'package:flutter/material.dart';
 import '../services/api_client.dart';
 import '../services/workspace_service.dart';
 
+// Defines the form entry used in this part of the app.
 class FormEntry {
   const FormEntry(this.keyName, this.label,
       {this.value = '',
@@ -16,6 +19,7 @@ class FormEntry {
   final int lines;
 }
 
+// Show a shared form using the supplied fields and save action.
 Future<bool?> workspaceForm(BuildContext context,
         {required String title,
         required List<FormEntry> fields,
@@ -34,6 +38,7 @@ Future<bool?> workspaceForm(BuildContext context,
           explanation: explanation),
     );
 
+// Defines the workspace form used in this part of the app.
 class _WorkspaceForm extends StatefulWidget {
   const _WorkspaceForm(
       {required this.title,
@@ -49,6 +54,7 @@ class _WorkspaceForm extends StatefulWidget {
   State<_WorkspaceForm> createState() => _WorkspaceFormState();
 }
 
+// Keeps the changing values and actions for this screen or widget.
 class _WorkspaceFormState extends State<_WorkspaceForm> {
   final key = GlobalKey<FormState>();
   late final values = {
@@ -56,6 +62,7 @@ class _WorkspaceFormState extends State<_WorkspaceForm> {
   };
   bool busy = false;
   String? error;
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) => Padding(
         padding: EdgeInsets.fromLTRB(
@@ -159,5 +166,6 @@ class _WorkspaceFormState extends State<_WorkspaceForm> {
       );
 }
 
+// Pair saved option codes with their readable display labels.
 Map<String, String> labelOptions(Iterable<String> values) =>
     {for (final value in values) value: friendlyLabel(value)};

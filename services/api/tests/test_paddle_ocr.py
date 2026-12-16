@@ -1,3 +1,5 @@
+# File purpose: Checks image orientation and PaddleOCR response handling with controlled inputs.
+
 import io
 import numpy as np
 import pytest

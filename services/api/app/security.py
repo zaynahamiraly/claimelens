@@ -1,3 +1,5 @@
+# File purpose: Verifies Firebase tokens and checks the signed-in account before protected requests.
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -14,6 +16,7 @@ from .firebase import FirebaseGateway, firebase_app
 bearer = HTTPBearer(auto_error=False)
 
 
+# The verified user identity, token, and profile used during this request.
 @dataclass(frozen=True)
 class CurrentUser:
     id: str
@@ -22,6 +25,7 @@ class CurrentUser:
     profile: Profile
 
 
+# Verify the token and account status before allowing a protected API request.
 async def get_current_user(
     request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer),

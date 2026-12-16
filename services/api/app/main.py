@@ -1,3 +1,5 @@
+# File purpose: Creates the FastAPI app, connects routes, starts workers, and exposes health checks.
+
 from contextlib import asynccontextmanager
 import asyncio
 import os
@@ -20,6 +22,7 @@ APP_NAME = "ClaimLens API"
 APP_VERSION = "1.2.0"
 
 
+# Start the HTTP client and background workers, then close them when the server stops.
 @asynccontextmanager
 async def lifespan(application: FastAPI):
     application.state.http = httpx.AsyncClient(timeout=httpx.Timeout(60.0))
@@ -56,6 +59,7 @@ app = FastAPI(
 
 settings = get_settings()
 
+# Return form validation errors without echoing private input values.
 @app.exception_handler(RequestValidationError)
 async def validation_error(request, error):
     # Do not echo passwords, tokens or medical input in validation errors.
@@ -81,6 +85,7 @@ app.include_router(push_router, prefix="/api/v1")
 app.include_router(chat_router, prefix="/api/v1")
 
 
+# Return the API name, version, and running status.
 @app.get("/", tags=["service"])
 def root() -> dict[str, str]:
     return {
@@ -90,6 +95,7 @@ def root() -> dict[str, str]:
     }
 
 
+# Return a small response so the app can check that this is a working ClaimLens server.
 @app.get("/api/v1/health", tags=["service"])
 def health_check() -> dict[str, str]:
     return {

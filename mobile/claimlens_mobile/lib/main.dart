@@ -1,3 +1,5 @@
+// File purpose: Starts Flutter, connects shared services, and chooses the sign-in or home screen.
+
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -14,20 +16,25 @@ import 'screens/required_password_screen.dart';
 import 'widgets/session_guard.dart';
 import 'services/push_service.dart';
 
+// Prepare Firebase and the API client, then start the Flutter app.
 Future<void> main() async {
+  // Prepare Flutter before opening Firebase or using phone services.
   WidgetsFlutterBinding.ensureInitialized();
   try {
     await Firebase.initializeApp();
     FirebaseMessaging.onBackgroundMessage(claimLensBackgroundMessage);
   } catch (_) {/* Sign-in and in-app updates remain available. */}
   final client = ApiClient();
+  // Share one API connection with the account and claim screens.
   runApp(ClaimLensApp(client: client));
 }
 
+// Shares app services, themes, and the current account with the screens.
 class ClaimLensApp extends StatelessWidget {
   const ClaimLensApp({super.key, required this.client});
   final ApiClient client;
 
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) => MultiProvider(
         providers: [
@@ -53,16 +60,20 @@ class ClaimLensApp extends StatelessWidget {
       );
 }
 
+// Chooses loading, password replacement, sign-in, or the main app for the current session.
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
 
+  // Choose the next screen from the saved session and account state.
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
+    // Wait for the saved session check before deciding where to send the user.
     if (auth.initialising) {
       return const SplashScreen();
     }
     if (auth.user?.mustChangePassword == true) {
+      // A temporary password must be replaced before the workspace opens.
       return const RequiredPasswordScreen();
     }
     return auth.authenticated ? const AppShell() : const LoginScreen();

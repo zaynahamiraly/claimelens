@@ -1,3 +1,5 @@
+// File purpose: Shows the final names, included documents, and total before submitting a claim.
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -6,6 +8,7 @@ import '../providers/claims_provider.dart';
 import '../services/api_client.dart';
 import 'claim_details_screen.dart';
 
+// Defines the claim review screen used in this part of the app.
 class ClaimReviewScreen extends StatefulWidget {
   const ClaimReviewScreen({
     super.key,
@@ -24,6 +27,7 @@ class ClaimReviewScreen extends StatefulWidget {
   State<ClaimReviewScreen> createState() => _ClaimReviewScreenState();
 }
 
+// Keeps the changing values and actions for this screen or widget.
 class _ClaimReviewScreenState extends State<ClaimReviewScreen> {
   bool busy = false;
   String? error;
@@ -34,6 +38,7 @@ class _ClaimReviewScreenState extends State<ClaimReviewScreen> {
   String get currency =>
       widget.documents.firstWhere((item) => item.include).currency;
 
+  // Send the checked claim for staff review and show its submitted reference.
   Future<void> _submit() async {
     setState(() {
       busy = true;
@@ -64,6 +69,7 @@ class _ClaimReviewScreenState extends State<ClaimReviewScreen> {
     }
   }
 
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Review and submit')),

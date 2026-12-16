@@ -1,3 +1,5 @@
+# File purpose: Exercises multiple expense documents and totals using configured Firebase integration data.
+
 """Disposable live scenarios for one patient with several expenses/claims."""
 import io
 import os

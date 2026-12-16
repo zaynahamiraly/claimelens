@@ -1,3 +1,5 @@
+// File purpose: Contains staff menus, notifications, analytics, audit history, and administrator user forms.
+
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,8 +12,10 @@ import 'claim_details_screen.dart';
 import 'profile_screen.dart';
 import 'help_screen.dart';
 
+// Defines the workspace menu screen used in this part of the app.
 class WorkspaceMenuScreen extends StatelessWidget {
   const WorkspaceMenuScreen({super.key});
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().user!;
@@ -76,6 +80,7 @@ class WorkspaceMenuScreen extends StatelessWidget {
   }
 }
 
+// Defines the workspace data used in this part of the app.
 class WorkspaceData extends StatefulWidget {
   const WorkspaceData(
       {super.key,
@@ -91,22 +96,26 @@ class WorkspaceData extends StatefulWidget {
   State<WorkspaceData> createState() => _WorkspaceDataState();
 }
 
+// Keeps the changing values and actions for this screen or widget.
 class _WorkspaceDataState extends State<WorkspaceData> {
   dynamic data;
   String? error;
   bool busy = true;
+  // Prepare this screen once when it opens and start any initial loading or listeners.
   @override
   void initState() {
     super.initState();
     load();
   }
 
+  // Reload or update this view when its parent supplies different input.
   @override
   void didUpdateWidget(WorkspaceData oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.path != widget.path) load();
   }
 
+  // Fetch this workspace page and show its loading, result, or error state.
   Future<void> load() async {
     setState(() {
       busy = true;
@@ -122,6 +131,7 @@ class _WorkspaceDataState extends State<WorkspaceData> {
     }
   }
 
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) => Scaffold(
       appBar: AppBar(title: Text(widget.title), actions: [
@@ -152,8 +162,10 @@ class _WorkspaceDataState extends State<WorkspaceData> {
               ])));
 }
 
+// Defines the notifications screen used in this part of the app.
 class NotificationsScreen extends StatelessWidget {
   const NotificationsScreen({super.key});
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) => WorkspaceData(
       title: 'Notifications',
@@ -202,14 +214,17 @@ class NotificationsScreen extends StatelessWidget {
           ]);
 }
 
+// Defines the analytics screen used in this part of the app.
 class AnalyticsScreen extends StatefulWidget {
   const AnalyticsScreen({super.key});
   @override
   State<AnalyticsScreen> createState() => _AnalyticsScreenState();
 }
 
+// Keeps the changing values and actions for this screen or widget.
 class _AnalyticsScreenState extends State<AnalyticsScreen> {
   DateTimeRange? range;
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) => WorkspaceData(
       title: 'Analytics',
@@ -289,14 +304,17 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       });
 }
 
+// Defines the audit screen used in this part of the app.
 class AuditScreen extends StatefulWidget {
   const AuditScreen({super.key});
   @override
   State<AuditScreen> createState() => _AuditScreenState();
 }
 
+// Keeps the changing values and actions for this screen or widget.
 class _AuditScreenState extends State<AuditScreen> {
   String search = '';
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) => WorkspaceData(
       title: 'Audit trail',
@@ -334,18 +352,21 @@ class _AuditScreenState extends State<AuditScreen> {
           ]);
 }
 
+// Defines the users screen used in this part of the app.
 class UsersScreen extends StatefulWidget {
   const UsersScreen({super.key});
   @override
   State<UsersScreen> createState() => _UsersScreenState();
 }
 
+// Keeps the changing values and actions for this screen or widget.
 class _UsersScreenState extends State<UsersScreen> {
   static const grants = {
     'claims.review': 'Review and verify claims',
     'claims.decide': 'Approve or reject claims',
     'payments.record': 'Record payments'
   };
+  // Build the account permission controls from the supported permission names.
   List<FormEntry> permissionFields([Map? row]) => grants.entries
       .map((p) => FormEntry(p.key, 'Additional right: ${p.value}',
               value: ((row?['permissions'] as List? ?? []).contains(p.key))
@@ -355,6 +376,7 @@ class _UsersScreenState extends State<UsersScreen> {
                 'true': 'Grant this additional right'
               }))
       .toList();
+  // Convert the account form text into the values expected by the API.
   Map<String, dynamic> accountPayload(Map<String, String> values) => {
         for (final item in values.entries)
           if (!grants.containsKey(item.key)) item.key: item.value,
@@ -365,6 +387,7 @@ class _UsersScreenState extends State<UsersScreen> {
       };
   String search = '', role = 'all';
   int revision = 0;
+  // Open and submit the administrator's new-user form.
   Future<void> create() async {
     final saved = await workspaceForm(context,
         title: 'Create account',
@@ -386,6 +409,7 @@ class _UsersScreenState extends State<UsersScreen> {
     if (saved == true && mounted) setState(() => revision++);
   }
 
+  // Open and submit changes to the selected managed account.
   Future<void> edit(Map row, Future<void> Function() reload) async {
     final saved =
         await workspaceForm(context, title: 'Edit user access', fields: [
@@ -404,6 +428,7 @@ class _UsersScreenState extends State<UsersScreen> {
     if (saved == true) await reload();
   }
 
+  // Run the selected account action and reload the user list afterward.
   Future<void> action(
       String value, Map row, Future<void> Function() reload) async {
     try {
@@ -489,6 +514,7 @@ class _UsersScreenState extends State<UsersScreen> {
     }
   }
 
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) => WorkspaceData(
       key: ValueKey(revision),
@@ -561,11 +587,13 @@ class _UsersScreenState extends State<UsersScreen> {
       });
 }
 
+// Defines the empty used in this part of the app.
 class _Empty extends StatelessWidget {
   const _Empty(
       {required this.icon, required this.title, required this.message});
   final IconData icon;
   final String title, message;
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 16),
@@ -580,18 +608,22 @@ class _Empty extends StatelessWidget {
       ]));
 }
 
+// Defines the heading used in this part of the app.
 class _Heading extends StatelessWidget {
   const _Heading(this.text);
   final String text;
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) => Padding(
       padding: const EdgeInsets.only(top: 24, bottom: 12),
       child: Text(text, style: Theme.of(context).textTheme.titleLarge));
 }
 
+// Defines the total used in this part of the app.
 class _Total extends StatelessWidget {
   const _Total({required this.label, required this.value});
   final String label, value;
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) => Card(
       child: Padding(
@@ -604,6 +636,7 @@ class _Total extends StatelessWidget {
               ])));
 }
 
+// Format the saved timestamp for workspace lists.
 String _date(dynamic value) =>
     DateTime.tryParse(value?.toString() ?? '')
         ?.toLocal()

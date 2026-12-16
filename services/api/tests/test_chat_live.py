@@ -1,3 +1,5 @@
+# File purpose: Exercises real client and staff conversations against configured Firebase test data.
+
 """Opt-in support-chat privacy, attribution, retry, pagination and concurrency."""
 
 import os

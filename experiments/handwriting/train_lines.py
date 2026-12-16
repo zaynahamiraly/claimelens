@@ -1,3 +1,5 @@
+# File purpose: Trains an experimental handwriting model only after the dataset passes its checks.
+
 """Local experimental fine-tuning; requires reviewed, independent data splits."""
 import argparse
 import json
@@ -8,6 +10,7 @@ from collections import Counter
 from dataset import FIELDS, audit
 
 
+# Trains an experimental handwriting model only after the dataset passes its checks.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", type=Path)
@@ -51,6 +54,7 @@ def main():
     )
     optimizer = torch.optim.AdamW(model.parameters(), lr=5e-6)
 
+    # Load and prepare the image crops and their text labels for this training batch.
     def inputs(row):
         with Image.open(args.manifest.parent / row["image"]) as source:
             crop = ImageOps.exif_transpose(source).convert("RGB").crop(row["box"])

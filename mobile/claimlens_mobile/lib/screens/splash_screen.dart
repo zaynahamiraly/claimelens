@@ -1,9 +1,13 @@
+// File purpose: Shows a loading screen while the saved session is checked.
+
 import 'package:flutter/material.dart';
 import '../widgets/claimlens_logo.dart';
 
+// Defines the splash screen used in this part of the app.
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
 
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) => Scaffold(
         body: Center(

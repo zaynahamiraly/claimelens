@@ -1,3 +1,5 @@
+# File purpose: Exercises saved OCR queue behaviour against configured Firebase integration data.
+
 """Opt-in worker/Firestore/private-storage check with a generated image only."""
 import os
 import time

@@ -1,3 +1,5 @@
+// File purpose: Checks that the ClaimLens logo fits its supported layouts.
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:claimlens/widgets/claimlens_logo.dart';

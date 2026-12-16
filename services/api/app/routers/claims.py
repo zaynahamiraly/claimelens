@@ -1,3 +1,5 @@
+# File purpose: Handles claim lists, dashboard totals, document uploads, processing requests, and confirmation.
+
 from __future__ import annotations
 
 import re
@@ -48,10 +50,12 @@ ALLOWED_MIME_TYPES = {
 CLAIM_SELECT = "id,reference,patient_name,provider_name,claimed_amount,currency,status,warning_count,created_at,assigned_to"
 
 
+# Select the claim fields returned in list and dashboard responses.
 def summary(row: dict[str, Any]) -> ClaimSummary:
     return ClaimSummary(**{key: row.get(key) for key in CLAIM_SELECT.split(",")})
 
 
+# Check that the file's real format agrees with its declared type.
 def valid_signature(content: bytes, mime_type: str) -> bool:
     if mime_type == "application/pdf":
         return content.startswith(b"%PDF-")
@@ -76,6 +80,7 @@ def valid_signature(content: bytes, mime_type: str) -> bool:
     return False
 
 
+# Load a claim by reference and hide it if this user is not allowed to access it.
 async def accessible_claim(gateway: FirebaseGateway, reference: str) -> dict[str, Any]:
     rows = await gateway.records(
         "GET",
@@ -87,6 +92,7 @@ async def accessible_claim(gateway: FirebaseGateway, reference: str) -> dict[str
     return rows[0]
 
 
+# Return claims visible to this user, with the requested search and status filters.
 @router.get("", response_model=list[ClaimSummary])
 async def list_claims(
     request: Request,
@@ -132,6 +138,7 @@ async def list_claims(
     return [summary(row) for row in rows[:limit]]
 
 
+# Calculate the dashboard totals and recent claims visible to this user.
 @router.get("/dashboard", response_model=DashboardSummary)
 async def dashboard(
     request: Request,
@@ -167,6 +174,7 @@ async def dashboard(
     )
 
 
+# Validate uploaded files and create the draft and its document records.
 @router.post("", response_model=ClaimDetails, status_code=201)
 async def create_claim(
     request: Request,
@@ -292,6 +300,7 @@ async def create_claim(
     )
 
 
+# Remove an allowed draft after reserving it against competing changes.
 @router.delete("/{reference}")
 async def delete_draft(
     reference: str, request: Request, user: CurrentUser = Depends(get_current_user)
@@ -319,6 +328,7 @@ async def delete_draft(
     return {"message": "Draft and its documents deleted."}
 
 
+# Return the allowed claim with its documents, extracted fields, and workflow details.
 @router.get("/{reference}", response_model=ClaimDetails)
 async def get_claim(
     reference: str,
@@ -378,6 +388,7 @@ async def get_claim(
     )
 
 
+# Reserve the claim and queue its document reading job.
 @router.post("/{reference}/process", response_model=ProcessResult)
 async def process(
     reference: str,
@@ -418,6 +429,7 @@ async def process(
     return await finish_processing(gateway, claim, user.id)
 
 
+# Complete OCR work and update the claim after its saved processing job runs.
 async def finish_processing(gateway, claim, actor_id):
     try:
         return await process_claim(
@@ -440,6 +452,7 @@ async def finish_processing(gateway, claim, actor_id):
         raise
 
 
+# Validate the client's chosen documents and fields, then submit the confirmed claim.
 @router.post("/{reference}/confirm")
 async def confirm_claim(
     reference: str,

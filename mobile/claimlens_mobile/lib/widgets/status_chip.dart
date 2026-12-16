@@ -1,9 +1,13 @@
+// File purpose: Shows each claim status as a readable coloured label.
+
 import 'package:flutter/material.dart';
 
+// Defines the status chip used in this part of the app.
 class StatusChip extends StatelessWidget {
   const StatusChip({super.key, required this.status});
   final String status;
 
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) {
     final color = switch (status) {

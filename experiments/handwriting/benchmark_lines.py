@@ -1,3 +1,5 @@
+# File purpose: Runs a handwriting model on labelled image crops and saves its readings and timing.
+
 """Evaluate manually isolated lines locally, without changing production OCR.
 
 The manifest and output contain private document data: keep both outside Git.
@@ -8,6 +10,7 @@ from pathlib import Path
 import time
 
 
+# Runs a handwriting model on labelled image crops and saves its readings and timing.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", type=Path)

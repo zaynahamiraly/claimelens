@@ -1,3 +1,5 @@
+# File purpose: Loads server settings from the environment and checks maintenance and allowed website settings.
+
 from __future__ import annotations
 
 import os
@@ -11,6 +13,7 @@ from dotenv import load_dotenv
 load_dotenv(Path(__file__).resolve().parents[1] / ".env", encoding="utf-8-sig")
 
 
+# Server settings read from environment variables, with defaults and validation.
 @dataclass(frozen=True)
 class Settings:
     firebase_project_id: str = os.getenv("FIREBASE_PROJECT_ID", "claimelens")
@@ -33,6 +36,7 @@ class Settings:
     paddle_device: str = os.getenv("PADDLE_DEVICE", "cpu")
     cors_origins_raw: str = os.getenv("CORS_ORIGINS", "http://localhost:3000")
 
+    # Convert the configured website list into separate allowed addresses.
     @property
     def cors_origins(self) -> list[str]:
         return [
@@ -40,10 +44,12 @@ class Settings:
         ]
 
 
+# Load and reuse the validated server settings.
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
 
 
+# Check whether the server is configured to pause normal app work.
 def maintenance_mode() -> bool:
     return os.getenv("CLAIMLENS_MAINTENANCE", "false").lower() == "true"

@@ -1,3 +1,5 @@
+# File purpose: Uses OCR word positions to locate possible total regions in sample photos.
+
 """Export automatically localized total lines from private full-photo samples."""
 import argparse
 import json
@@ -8,6 +10,7 @@ import time
 from amount_regions import locate,value_box
 
 
+# Uses OCR word positions to locate possible total regions in sample photos.
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest",type=Path)

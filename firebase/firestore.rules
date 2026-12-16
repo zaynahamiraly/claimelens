@@ -1,3 +1,5 @@
+// File purpose: Blocks direct mobile database access; checked backend operations use Firebase Admin.
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {

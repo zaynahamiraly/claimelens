@@ -1,3 +1,5 @@
+// File purpose: Checks how API claim values are converted into Dart models.
+
 import 'package:claimlens/models/claim.dart';
 import 'package:flutter_test/flutter_test.dart';
 

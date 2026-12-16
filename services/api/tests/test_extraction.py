@@ -1,3 +1,5 @@
+# File purpose: Checks document classification and extraction of names, dates, currencies, and amounts.
+
 from app.extraction import (
     TextDocument,
     classify_document,

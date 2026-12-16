@@ -1,3 +1,5 @@
+# File purpose: Reads PDFs, Word files, and images, then saves OCR fields and document processing results.
+
 from __future__ import annotations
 
 import asyncio
@@ -13,6 +15,7 @@ from .schemas import ProcessResult
 from .firebase import FirebaseGateway
 
 
+# Read text from Word paragraphs and table cells.
 def _extract_docx(content: bytes) -> tuple[str, str, float]:
     from docx import Document
 
@@ -24,12 +27,14 @@ def _extract_docx(content: bytes) -> tuple[str, str, float]:
     return "\n".join(value for value in parts if value.strip()), "docx_text", 0.98
 
 
+# Pass image bytes to the shared PaddleOCR reader.
 def _ocr_image(content: bytes) -> tuple[str, str, float]:
     from .ocr import extract_image
 
     return extract_image(content)
 
 
+# Use PDF text when available; otherwise read rendered pages with OCR.
 def _extract_pdf(content: bytes) -> tuple[str, str, float]:
     import pymupdf
 
@@ -54,6 +59,7 @@ def _extract_pdf(content: bytes) -> tuple[str, str, float]:
         )
 
 
+# Choose the correct text reader for the uploaded file type.
 def extract_document_text(content: bytes, mime_type: str) -> tuple[str, str, float]:
     if mime_type == "application/pdf":
         return _extract_pdf(content)
@@ -67,6 +73,7 @@ def extract_document_text(content: bytes, mime_type: str) -> tuple[str, str, flo
     raise ValueError(f"Unsupported document type: {mime_type}")
 
 
+# Read each claim document and save its type, suggested fields, and processing outcome.
 async def process_claim(
     gateway: FirebaseGateway,
     claim: dict[str, Any],
@@ -148,6 +155,7 @@ async def process_claim(
         field_count = 0
         warning_count = claim.get("warning_count", 0) if additional_evidence else 0
         for document in documents:
+            # Compare file contents so the same evidence is not counted twice.
             content = await gateway.download(document["storage_path"])
             digest = hashlib.sha256(content).hexdigest()
             duplicate_of = hashes.get(digest)
@@ -160,6 +168,7 @@ async def process_claim(
                 # a response containing additional documents.
                 continue
             try:
+                # Read the file outside the API's main request loop.
                 text, method, confidence = await asyncio.to_thread(
                     extract_document_text, content, document["mime_type"]
                 )
@@ -168,6 +177,7 @@ async def process_claim(
                         "No readable text was found. Upload a clearer image or enter the values manually."
                     )
                 document_type, _, payable = classify_document(text)
+                # Save suggestions for review; OCR does not approve the claim.
                 fields, amount, currency, warnings = extract_fields(
                     TextDocument(document["id"], text, method, confidence)
                 )

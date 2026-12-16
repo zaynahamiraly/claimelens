@@ -1,3 +1,5 @@
+# File purpose: Defines the automated repository checks run by GitHub Actions.
+
 name: ClaimLens checks
 on:
   push:

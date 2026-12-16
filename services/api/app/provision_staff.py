@@ -1,3 +1,5 @@
+# File purpose: Provides a command to create or assign the initial staff accounts and their roles.
+
 """Provision staff from a trusted operator terminal, never from public signup."""
 
 import argparse
@@ -12,6 +14,7 @@ from firebase_admin import auth, firestore
 from .firebase import firebase_app
 
 
+# Read the staff setup options and apply the requested initial account roles.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--email", required=True)
@@ -39,6 +42,7 @@ def main():
     db = firestore.client(app)
     ref = db.collection("profiles").document(user.uid)
 
+    # Save the chosen role and permissions for an initial staff account.
     @firestore.transactional
     def assign(transaction):
         snapshot = ref.get(transaction=transaction)

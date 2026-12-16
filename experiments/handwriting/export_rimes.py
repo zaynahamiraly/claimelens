@@ -1,3 +1,5 @@
+# File purpose: Prepares verified public RIMES line samples for a separate training experiment.
+
 """Prepare a bounded public line benchmark, preserving official RIMES splits."""
 import argparse
 import hashlib
@@ -8,6 +10,7 @@ import re
 import zipfile
 
 
+# Prepares verified public RIMES line samples for a separate training experiment.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)

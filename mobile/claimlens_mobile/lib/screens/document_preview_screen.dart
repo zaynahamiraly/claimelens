@@ -1,3 +1,5 @@
+// File purpose: Downloads an allowed document and shows its image, PDF, or supported preview.
+
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
@@ -5,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../services/api_client.dart';
 import '../services/workspace_service.dart';
 
+// Defines the document preview screen used in this part of the app.
 class DocumentPreviewScreen extends StatefulWidget {
   const DocumentPreviewScreen(
       {super.key,
@@ -16,17 +19,20 @@ class DocumentPreviewScreen extends StatefulWidget {
   State<DocumentPreviewScreen> createState() => _DocumentPreviewScreenState();
 }
 
+// Keeps the changing values and actions for this screen or widget.
 class _DocumentPreviewScreenState extends State<DocumentPreviewScreen> {
   Uint8List? bytes;
   String? text, error;
   bool busy = true;
   int page = 1, pages = 1;
+  // Prepare this screen once when it opens and start any initial loading or listeners.
   @override
   void initState() {
     super.initState();
     load();
   }
 
+  // Download the protected document bytes and choose how to preview this file type.
   Future<void> load() async {
     setState(() {
       busy = true;
@@ -59,6 +65,7 @@ class _DocumentPreviewScreenState extends State<DocumentPreviewScreen> {
     }
   }
 
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) => Scaffold(
       appBar: AppBar(title: Text(widget.name)),

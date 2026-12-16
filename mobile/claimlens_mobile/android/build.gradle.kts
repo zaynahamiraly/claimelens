@@ -1,3 +1,5 @@
+// File purpose: Configures shared Android build repositories and build folders.
+
 allprojects {
     repositories {
         google()

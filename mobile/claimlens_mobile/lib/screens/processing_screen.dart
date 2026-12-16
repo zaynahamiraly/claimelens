@@ -1,3 +1,5 @@
+// File purpose: Requests OCR processing and waits for the claim's processing result.
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -6,6 +8,7 @@ import '../services/api_client.dart';
 import 'extracted_info_screen.dart';
 import 'claim_details_screen.dart';
 
+// Defines the processing screen used in this part of the app.
 class ProcessingScreen extends StatefulWidget {
   const ProcessingScreen({super.key, required this.reference});
   final String reference;
@@ -13,16 +16,19 @@ class ProcessingScreen extends StatefulWidget {
   State<ProcessingScreen> createState() => _ProcessingScreenState();
 }
 
+// Keeps the changing values and actions for this screen or widget.
 class _ProcessingScreenState extends State<ProcessingScreen> {
   String? error;
   bool running = true;
 
+  // Prepare this screen once when it opens and start any initial loading or listeners.
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _process());
   }
 
+  // Start document reading and poll the claim until processing completes or fails.
   Future<void> _process() async {
     setState(() {
       running = true;
@@ -67,6 +73,7 @@ class _ProcessingScreenState extends State<ProcessingScreen> {
     }
   }
 
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(widget.reference)),

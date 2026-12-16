@@ -1,3 +1,5 @@
+# File purpose: Defines role permissions and checks whether a user has a required right.
+
 """Server-side permissions: administrative access does not imply clinical authority."""
 
 from fastapi import HTTPException
@@ -26,6 +28,7 @@ DEFAULTS = {
 }
 
 
+# Combine the role's default rights with its allowed account permission changes.
 def permissions(profile):
     if profile.role == "client":
         return set()
@@ -34,6 +37,7 @@ def permissions(profile):
     )
 
 
+# Stop the request if the current user does not have the required permission.
 def require(user, permission):
     if permission not in permissions(user.profile):
         raise HTTPException(

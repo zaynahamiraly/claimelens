@@ -1,3 +1,5 @@
+# File purpose: Declares the Dart package, Flutter dependencies, assets, and app version.
+
 name: claimlens
 description: ClaimLens mobile client for claim submission and review.
 publish_to: none
@@ -7,20 +9,31 @@ environment:
   sdk: ">=3.4.0 <4.0.0"
 
 dependencies:
+  # Build the phone screens and use Flutter's standard controls.
   flutter:
     sdk: flutter
+  # Send API requests and upload files with progress updates.
   dio: ^5.7.0
+  # Select documents from the phone's files.
   file_picker: ^8.1.4
+  # Store session tokens using protected device storage.
   flutter_secure_storage: ^9.2.2
+  # Set the correct content type for uploaded documents.
   http_parser: ^4.1.2
+  # Capture a camera photo or select an image from the photo library.
   image_picker: ^1.1.2
+  # Format dates and money for display.
   intl: ^0.20.2
+  # Share account and claim state between screens.
   provider: ^6.1.2
+  # Prepare Firebase and receive device push notifications.
   firebase_core: ^5.2.0
   firebase_messaging: ^17.1.0
+  # Let Android confirm the device owner when unlocking the app.
   local_auth: ^3.0.2
 
 dev_dependencies:
+  # Test widgets and check common Dart coding mistakes during development.
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0

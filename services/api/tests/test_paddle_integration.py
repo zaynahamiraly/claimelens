@@ -1,3 +1,5 @@
+# File purpose: Runs the configured PaddleOCR integration checks using the actual OCR environment.
+
 """Opt-in real model tests: RUN_PADDLE_OCR_TESTS=1 python -m pytest -q.
 
 Uses generated documents only; downloads official model weights on first run.

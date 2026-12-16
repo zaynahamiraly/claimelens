@@ -1,14 +1,18 @@
+// File purpose: Requires a replacement password when an account has a temporary password.
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_client.dart';
 
+// Defines the required password screen used in this part of the app.
 class RequiredPasswordScreen extends StatefulWidget {
   const RequiredPasswordScreen({super.key});
   @override
   State<RequiredPasswordScreen> createState() => _RequiredPasswordScreenState();
 }
 
+// Keeps the changing values and actions for this screen or widget.
 class _RequiredPasswordScreenState extends State<RequiredPasswordScreen> {
   final key = GlobalKey<FormState>();
   final current = TextEditingController(),
@@ -16,6 +20,7 @@ class _RequiredPasswordScreenState extends State<RequiredPasswordScreen> {
       confirm = TextEditingController();
   bool busy = false;
   String? error;
+  // Release controllers, timers, or listeners owned by this screen when it closes.
   @override
   void dispose() {
     current.dispose();
@@ -24,6 +29,7 @@ class _RequiredPasswordScreenState extends State<RequiredPasswordScreen> {
     super.dispose();
   }
 
+  // Validate and save a replacement for the temporary account password.
   Future<void> save() async {
     if (!key.currentState!.validate()) return;
     setState(() {
@@ -41,6 +47,7 @@ class _RequiredPasswordScreenState extends State<RequiredPasswordScreen> {
     }
   }
 
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) => Scaffold(
       appBar: AppBar(title: const Text('Secure your account')),

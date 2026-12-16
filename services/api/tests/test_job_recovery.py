@@ -1,3 +1,5 @@
+# File purpose: Checks queued job states and recovery rules after interrupted OCR work.
+
 from types import SimpleNamespace
 from unittest.mock import Mock
 import time

@@ -1,3 +1,5 @@
+# File purpose: Handles support conversations, messages, read markers, and access checks.
+
 """Private client support threads with a shared, attributed staff inbox."""
 
 import asyncio
@@ -15,6 +17,7 @@ router = APIRouter(prefix="/chat", tags=["support chat"])
 STAFF = {"administrator", "supervisor", "claims_officer"}
 
 
+# Check that this role is allowed to use support chat.
 def allowed(user):
     if user.profile.role not in STAFF | {"client"}:
         raise HTTPException(
@@ -22,6 +25,7 @@ def allowed(user):
         )
 
 
+# Check who may participate in the requested conversation.
 def membership(user, thread):
     allowed(user)
     if not thread or (
@@ -30,6 +34,7 @@ def membership(user, thread):
         raise HTTPException(404, "Conversation not found.")
 
 
+# Hide other participants' read markers and calculate this user's unread count.
 def visible(thread, user):
     result = {
         key: value
@@ -45,9 +50,11 @@ def visible(thread, user):
     return result
 
 
+# Details accepted when a client opens a support conversation.
 class NewConversation(BaseModel):
     subject: str = Field(default="Claim questions", min_length=2, max_length=120)
 
+    # Trim the entered chat text and reject invalid or empty content.
     @field_validator("subject")
     @classmethod
     def clean(cls, value):
@@ -56,10 +63,12 @@ class NewConversation(BaseModel):
         return value.strip()
 
 
+# The message text and request identifier used to prevent duplicate sends.
 class NewMessage(BaseModel):
     client_message_id: str = Field(pattern=r"^[a-f0-9]{32}$")
     text: str = Field(min_length=1, max_length=4000)
 
+    # Trim the entered chat text and reject invalid or empty content.
     @field_validator("text")
     @classmethod
     def clean(cls, value):
@@ -68,16 +77,19 @@ class NewMessage(BaseModel):
         return value.strip()
 
 
+# The read position submitted by a participant in a conversation.
 class ReadMessages(BaseModel):
     through_sequence: int = Field(ge=0, le=999999999999)
 
 
+# Validate the conversation ID before looking up its Firestore document.
 def thread_reference(store, identifier):
     if len(identifier) != 64 or any(c not in "0123456789abcdef" for c in identifier):
         raise HTTPException(404, "Conversation not found.")
     return store.db.collection("support_threads").document(identifier)
 
 
+# Create or reuse the client's support conversation.
 @router.post("/conversations", status_code=201)
 async def create_conversation(
     payload: NewConversation,
@@ -93,6 +105,7 @@ async def create_conversation(
     identifier = hashlib.sha256(user.id.encode()).hexdigest()
     ref = thread_reference(store, identifier)
 
+    # Create or reuse the conversation inside the database transaction.
     @firestore.transactional
     def create(tx):
         old = ref.get(transaction=tx)
@@ -116,6 +129,7 @@ async def create_conversation(
     return await asyncio.to_thread(create, store.db.transaction())
 
 
+# List visible conversations with their latest message and read state.
 @router.get("/conversations")
 async def conversations(
     request: Request,
@@ -126,6 +140,7 @@ async def conversations(
     allowed(user)
     store = FirebaseGateway(request)
 
+    # Read the requested page of allowed chat records from Firestore.
     def load():
         if user.profile.role == "client":
             identifier = hashlib.sha256(user.id.encode()).hexdigest()
@@ -164,6 +179,7 @@ async def conversations(
     return await asyncio.to_thread(load)
 
 
+# Return an allowed page of messages from this conversation.
 @router.get("/conversations/{identifier}/messages")
 async def messages(
     identifier: str,
@@ -179,6 +195,7 @@ async def messages(
     store = FirebaseGateway(request)
     ref = thread_reference(store, identifier)
 
+    # Read the requested page of allowed chat records from Firestore.
     def load():
         snap = ref.get()
         thread = snap.to_dict() if snap.exists else None
@@ -218,6 +235,7 @@ async def messages(
     return await asyncio.to_thread(load)
 
 
+# Save an allowed reply and update the conversation's latest message information.
 @router.post("/conversations/{identifier}/messages", status_code=201)
 async def send_message(
     identifier: str,
@@ -243,6 +261,7 @@ async def send_message(
     ).hexdigest()
     receipt = store.db.collection("support_message_requests").document(key)
 
+    # Save the message and conversation update together so retries cannot create duplicate replies.
     @firestore.transactional
     def send(tx):
         snap = ref.get(transaction=tx)
@@ -321,6 +340,7 @@ async def send_message(
     return await asyncio.to_thread(send, store.db.transaction())
 
 
+# Save how far this user has read in the conversation.
 @router.post("/conversations/{identifier}/read")
 async def mark_read(
     identifier: str,
@@ -332,6 +352,7 @@ async def mark_read(
     store = FirebaseGateway(request)
     ref = thread_reference(store, identifier)
 
+    # Update this participant's read marker inside the database transaction.
     @firestore.transactional
     def read(tx):
         snap = ref.get(transaction=tx)

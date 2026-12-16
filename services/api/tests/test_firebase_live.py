@@ -1,3 +1,5 @@
+# File purpose: Exercises Firebase account and claim operations with configured integration credentials.
+
 """Opt-in live check with disposable accounts and a generated Word invoice.
 
 RUN_FIREBASE_LIVE_TESTS=1 enables writes to the configured Firebase project.

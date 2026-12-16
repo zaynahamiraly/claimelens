@@ -1,21 +1,26 @@
+// File purpose: Registers this installation for push messages and opens claims from notifications.
+
 import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'api_client.dart';
 
 @pragma('vm:entry-point')
+// Prepare Firebase when Android delivers a message in the background.
 Future<void> claimLensBackgroundMessage(RemoteMessage message) async {
   await Firebase.initializeApp();
   // OS notifications contain generic text. Medical details are fetched only
   // after the user opens the app and an authenticated API request succeeds.
 }
 
+// Defines the push service used in this part of the app.
 class PushService {
   PushService(this.client);
   final ApiClient client;
   static String? _installationId;
   StreamSubscription<String>? refresh;
   StreamSubscription<RemoteMessage>? opened;
+  // Request notification permission, register the device token, and listen for notification taps.
   Future<void> initialise({required void Function(String) onOpen}) async {
     if (Firebase.apps.isEmpty) return;
     try {
@@ -42,11 +47,13 @@ class PushService {
     } catch (_) {/* In-app notifications work when OS push is unavailable. */}
   }
 
+  // Stop the push listeners when this service is no longer needed.
   Future<void> dispose() async {
     await refresh?.cancel();
     await opened?.cancel();
   }
 
+  // Remove this device's push registration when the account signs out.
   static Future<void> unregister(ApiClient client) async {
     if (Firebase.apps.isEmpty) return;
     try {

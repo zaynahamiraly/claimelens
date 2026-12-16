@@ -1,11 +1,15 @@
+// File purpose: Shares the signed-in API client with workspace screens and formats readable labels.
+
 import 'package:dio/dio.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter/widgets.dart';
 import '../providers/auth_provider.dart';
 
+// Get the signed-in API client used by workspace screens.
 Dio workspaceApi(BuildContext context) =>
     context.read<AuthProvider>().client.dio;
 
+// Turn a saved code into a readable label with spaces and capital letters.
 String friendlyLabel(String value) => value
     .replaceAll('_', ' ')
     .replaceAll('-', ' ')

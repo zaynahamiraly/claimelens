@@ -1,9 +1,12 @@
+// File purpose: Locks inactive staff sessions and shows password or device unlock controls.
+
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_client.dart';
 
+// Defines the session guard used in this part of the app.
 class SessionGuard extends StatefulWidget {
   const SessionGuard({super.key, required this.child});
   final Widget child;
@@ -11,9 +14,11 @@ class SessionGuard extends StatefulWidget {
   State<SessionGuard> createState() => _SessionGuardState();
 }
 
+// Keeps the changing values and actions for this screen or widget.
 class _SessionGuardState extends State<SessionGuard>
     with WidgetsBindingObserver {
   Timer? timer;
+  // Prepare this screen once when it opens and start any initial loading or listeners.
   @override
   void initState() {
     super.initState();
@@ -21,6 +26,7 @@ class _SessionGuardState extends State<SessionGuard>
     timer = Timer.periodic(const Duration(seconds: 15), (_) => check());
   }
 
+  // Lock the staff view when the configured idle time has passed.
   void check() {
     if (!mounted) return;
     final auth = context.read<AuthProvider>();
@@ -31,11 +37,13 @@ class _SessionGuardState extends State<SessionGuard>
     }
   }
 
+  // React when the app enters or leaves the foreground.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) check();
   }
 
+  // Release controllers, timers, or listeners owned by this screen when it closes.
   @override
   void dispose() {
     timer?.cancel();
@@ -43,6 +51,7 @@ class _SessionGuardState extends State<SessionGuard>
     super.dispose();
   }
 
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
@@ -57,16 +66,19 @@ class _SessionGuardState extends State<SessionGuard>
   }
 }
 
+// Defines the unlock screen used in this part of the app.
 class _UnlockScreen extends StatefulWidget {
   const _UnlockScreen();
   @override
   State<_UnlockScreen> createState() => _UnlockScreenState();
 }
 
+// Keeps the changing values and actions for this screen or widget.
 class _UnlockScreenState extends State<_UnlockScreen> {
   final password = TextEditingController();
   String? error;
   bool busy = false;
+  // Try Android device authentication and show any unlock error.
   Future<void> deviceUnlock() async {
     setState(() {
       busy = true;
@@ -81,12 +93,14 @@ class _UnlockScreenState extends State<_UnlockScreen> {
     }
   }
 
+  // Release controllers, timers, or listeners owned by this screen when it closes.
   @override
   void dispose() {
     password.dispose();
     super.dispose();
   }
 
+  // Check the entered password before showing the locked workspace again.
   Future<void> unlock() async {
     if (password.text.isEmpty) return;
     setState(() {
@@ -102,6 +116,7 @@ class _UnlockScreenState extends State<_UnlockScreen> {
     }
   }
 
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) => PopScope(
       canPop: false,

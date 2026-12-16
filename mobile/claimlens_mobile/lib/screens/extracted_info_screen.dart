@@ -1,3 +1,5 @@
+// File purpose: Lets the client compare OCR readings with each source and report or correct mistakes.
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -9,6 +11,7 @@ import '../services/workspace_service.dart';
 import 'document_preview_screen.dart';
 import '../widgets/ocr_review_hint.dart';
 
+// Defines the extracted info screen used in this part of the app.
 class ExtractedInfoScreen extends StatefulWidget {
   const ExtractedInfoScreen({super.key, required this.reference});
   final String reference;
@@ -16,6 +19,7 @@ class ExtractedInfoScreen extends StatefulWidget {
   State<ExtractedInfoScreen> createState() => _ExtractedInfoScreenState();
 }
 
+// Keeps the changing values and actions for this screen or widget.
 class _ExtractedInfoScreenState extends State<ExtractedInfoScreen> {
   final patient = TextEditingController();
   final provider = TextEditingController();
@@ -39,12 +43,14 @@ class _ExtractedInfoScreenState extends State<ExtractedInfoScreen> {
     'TZS'
   ];
 
+  // Prepare this screen once when it opens and start any initial loading or listeners.
   @override
   void initState() {
     super.initState();
     _load();
   }
 
+  // Choose a source reading while leaving conflicting patient names for the user to resolve.
   ExtractedField? _bestField(ClaimDetails value, String name) {
     final matches = value.documents
         .expand((document) => document.fields)
@@ -54,6 +60,7 @@ class _ExtractedInfoScreenState extends State<ExtractedInfoScreen> {
     return matches.isEmpty ? null : matches.first;
   }
 
+  // Load source readings and prepare review fields without silently choosing conflicting patient names.
   Future<void> _load() async {
     if (!mounted) return;
     setState(() {
@@ -134,6 +141,7 @@ class _ExtractedInfoScreenState extends State<ExtractedInfoScreen> {
     }
   }
 
+  // Release controllers, timers, or listeners owned by this screen when it closes.
   @override
   void dispose() {
     patient.dispose();
@@ -147,9 +155,11 @@ class _ExtractedInfoScreenState extends State<ExtractedInfoScreen> {
     super.dispose();
   }
 
+  // Return a form error when a required name is empty or too short.
   String? _required(String? value) =>
       value == null || value.trim().length < 2 ? 'Confirm this value.' : null;
 
+  // Check every included amount and required name before opening the final claim review.
   void _review() {
     // ListView can dispose off-screen FormFields; validate controller values too.
     if (_required(patient.text) != null || _required(provider.text) != null) {
@@ -213,6 +223,7 @@ class _ExtractedInfoScreenState extends State<ExtractedInfoScreen> {
     );
   }
 
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Confirm extracted information')),
@@ -334,6 +345,7 @@ class _ExtractedInfoScreenState extends State<ExtractedInfoScreen> {
       );
 }
 
+// Defines the confidence field used in this part of the app.
 class _ConfidenceField extends StatelessWidget {
   const _ConfidenceField({
     required this.controller,
@@ -345,6 +357,7 @@ class _ConfidenceField extends StatelessWidget {
   final String label;
   final double? confidence;
   final FormFieldValidator<String> validator;
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) => TextFormField(
         controller: controller,
@@ -358,6 +371,7 @@ class _ConfidenceField extends StatelessWidget {
       );
 }
 
+// Defines the source readings used in this part of the app.
 class _SourceReadings extends StatelessWidget {
   const _SourceReadings(
       {required this.reference,
@@ -367,6 +381,7 @@ class _SourceReadings extends StatelessWidget {
   final List<ClaimDocument> documents;
   final bool initiallyExpanded;
 
+  // Find this document's displayed value for the requested OCR field.
   String reading(ClaimDocument document, String field) {
     final values = document.fields
         .where((f) => f.fieldName == field)
@@ -376,6 +391,7 @@ class _SourceReadings extends StatelessWidget {
     return values.isEmpty ? 'Not read' : values.join(' / ');
   }
 
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) => Card(
         child: ExpansionTile(
@@ -403,6 +419,7 @@ class _SourceReadings extends StatelessWidget {
       );
 }
 
+// Defines the document editor used in this part of the app.
 class _DocumentEditor extends StatelessWidget {
   const _DocumentEditor({
     required this.item,
@@ -418,6 +435,7 @@ class _DocumentEditor extends StatelessWidget {
   final TextEditingController controller;
   final Map<String, TextEditingController> fieldControllers;
   final VoidCallback onChanged;
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) {
     final document = item.document;

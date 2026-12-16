@@ -1,3 +1,5 @@
+// File purpose: Lets staff check source files and save corrections to names, fields, and document amounts.
+
 import 'package:flutter/material.dart';
 import 'document_preview_screen.dart';
 import '../models/claim.dart';
@@ -5,6 +7,7 @@ import '../services/api_client.dart';
 import '../services/workspace_service.dart';
 import '../widgets/ocr_review_hint.dart';
 
+// Defines the staff review screen used in this part of the app.
 class StaffReviewScreen extends StatefulWidget {
   const StaffReviewScreen({super.key, required this.claim});
   final ClaimDetails claim;
@@ -12,6 +15,7 @@ class StaffReviewScreen extends StatefulWidget {
   State<StaffReviewScreen> createState() => _StaffReviewScreenState();
 }
 
+// Keeps the changing values and actions for this screen or widget.
 class _StaffReviewScreenState extends State<StaffReviewScreen> {
   final key = GlobalKey<FormState>();
   late final patient = TextEditingController(text: widget.claim.patientName);
@@ -40,6 +44,7 @@ class _StaffReviewScreenState extends State<StaffReviewScreen> {
   };
   bool busy = false;
   String? error;
+  // Release controllers, timers, or listeners owned by this screen when it closes.
   @override
   void dispose() {
     patient.dispose();
@@ -54,7 +59,9 @@ class _StaffReviewScreenState extends State<StaffReviewScreen> {
     super.dispose();
   }
 
+  // Check all names and included document amounts before saving the staff corrections.
   Future<void> save() async {
+    // Check stored field values too, because scrolled-away inputs may no longer be on screen.
     String? inputError;
     if (name(patient.text) != null || name(provider.text) != null) {
       inputError = 'Enter the patient and provider names before saving.';
@@ -83,6 +90,7 @@ class _StaffReviewScreenState extends State<StaffReviewScreen> {
       error = null;
     });
     try {
+      // The server checks staff rights and records these corrections in the audit history.
       await workspaceApi(context).post<dynamic>(
           '/claims/${widget.claim.reference}/actions/correct',
           data: {
@@ -117,6 +125,7 @@ class _StaffReviewScreenState extends State<StaffReviewScreen> {
     }
   }
 
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) => Scaffold(
       appBar: AppBar(title: const Text('Review & correct')),
@@ -256,6 +265,7 @@ class _StaffReviewScreenState extends State<StaffReviewScreen> {
                     label:
                         Text(busy ? 'Saving…' : 'Save reviewed information')),
               ])));
+  // Reject a missing or too-short patient or provider name.
   String? name(String? value) => value == null || value.trim().length < 2
       ? 'Enter at least 2 characters'
       : null;

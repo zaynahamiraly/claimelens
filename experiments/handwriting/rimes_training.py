@@ -1,3 +1,5 @@
+# File purpose: Checks that public handwriting samples keep the original text labels and dataset partitions.
+
 """Validate public line training against the official archive's references."""
 from collections import Counter
 import hashlib
@@ -5,6 +7,7 @@ from io import BytesIO
 import zipfile
 
 
+# Check that public handwriting samples match their verified source labels and partitions.
 def audit_public(rows, base, archive_path):
     from PIL import Image
     prefix = "RIMES-2011-Lines/"

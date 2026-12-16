@@ -1,3 +1,5 @@
+# File purpose: Downloads the selected TrOCR model files and checks their expected hashes.
+
 """Download Microsoft's pinned safetensors checkpoint for local comparison."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -11,6 +13,7 @@ import requests
 MODEL = "microsoft/trocr-base-handwritten"
 
 
+# Downloads the selected TrOCR model files and checks their expected hashes.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination", type=Path)
@@ -52,6 +55,7 @@ def main():
     chunk_size = 64*1024*1024
     starts = list(range(0,size,chunk_size))
 
+    # Download one model file and verify its expected hash before keeping it.
     def download(start):
         end = min(start+chunk_size,size)-1
         part = root/f"weights-{start}.part"

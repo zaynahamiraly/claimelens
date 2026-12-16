@@ -1,3 +1,5 @@
+// File purpose: Checks staff review scrolling and validation of fields that move off screen.
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:claimlens/models/claim.dart';

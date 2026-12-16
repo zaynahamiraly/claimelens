@@ -1,3 +1,5 @@
+# File purpose: Finds document types, patient and provider names, dates, currencies, and amounts in extracted text.
+
 from __future__ import annotations
 
 import re
@@ -6,6 +8,7 @@ from decimal import Decimal, InvalidOperation
 from datetime import datetime
 
 
+# Document text and the source information used during field extraction.
 @dataclass(frozen=True)
 class TextDocument:
     document_id: str
@@ -14,6 +17,7 @@ class TextDocument:
     source_confidence: float = 1.0
 
 
+# A proposed field value, its source wording, and its reading score.
 @dataclass(frozen=True)
 class ExtractedValue:
     field_name: str
@@ -159,6 +163,7 @@ NON_AMOUNT_CONTEXT = re.compile(
 )
 
 
+# Match document wording to a type and suggest whether it may contribute an amount.
 def classify_document(text: str) -> tuple[str, float, bool]:
     for document_type, pattern, confidence, payable in DOCUMENT_RULES:
         if pattern.search(text):
@@ -166,6 +171,7 @@ def classify_document(text: str) -> tuple[str, float, bool]:
     return "SUPPORTING_DOCUMENT", 0.55, False
 
 
+# Convert a readable money value into a consistent decimal string.
 def normalize_money(raw: str | None) -> str | None:
     if not raw:
         return None
@@ -181,6 +187,7 @@ def normalize_money(raw: str | None) -> str | None:
     return f"{amount:.2f}" if amount >= 0 else None
 
 
+# Find a currency code from currency wording and supported location clues.
 def detected_currency(text: str) -> str | None:
     match = re.search(r"\bcurrenc(?:y|ies)\b\s*(?::|-)?\s*([A-Z]{3})", text, re.I)
     if match:
@@ -198,6 +205,7 @@ def detected_currency(text: str) -> str | None:
     return match.group(1).upper() if match else None
 
 
+# Look for a value next to one of the supported field labels.
 def after_label(text: str, labels: tuple[str, ...]) -> str | None:
     for label in labels:
         label_pattern = r"[ \t]+".join(re.escape(part) for part in label.split())
@@ -211,6 +219,7 @@ def after_label(text: str, labels: tuple[str, ...]) -> str | None:
     return None
 
 
+# Reject likely headings and unrelated labels when choosing a patient name.
 def patient_candidate(raw: str | None) -> str | None:
     """Abstain when a patient label points to a provider or another field."""
     if not raw:
@@ -229,6 +238,7 @@ def patient_candidate(raw: str | None) -> str | None:
     return raw
 
 
+# Look for the doctor or care provider in document headings.
 def provider_from_heading(text: str) -> str | None:
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     # Printed letterheads can be interleaved with address columns by OCR.
@@ -269,6 +279,7 @@ def provider_from_heading(text: str) -> str | None:
     )
 
 
+# Prefer amounts near total wording and reject misleading number contexts.
 def ranked_amount(doc: TextDocument) -> tuple[str, str, int] | None:
     lines = [line.strip() for line in doc.text.splitlines() if line.strip()]
     values: list[tuple[str, str, int]] = []
@@ -303,6 +314,7 @@ def ranked_amount(doc: TextDocument) -> tuple[str, str, int] | None:
     return max(values, key=lambda item: (item[2], Decimal(item[1])))
 
 
+# Check the date text against the supported calendar formats.
 def valid_service_date(raw: str | None) -> str | None:
     """Do not turn illegible OCR characters or impossible dates into facts."""
     if not raw:
@@ -324,6 +336,7 @@ def valid_service_date(raw: str | None) -> str | None:
     return raw.strip()
 
 
+# Build suggested claim fields from the document text and keep their source details.
 def extract_fields(
     doc: TextDocument,
 ) -> tuple[list[ExtractedValue], str | None, str | None, int]:

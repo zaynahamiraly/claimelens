@@ -1,3 +1,5 @@
+# File purpose: Describes a proposed Render deployment; it does not mean the service is deployed.
+
 # DRAFT: applying this Blueprint creates PAID compute/storage. Obtain cost
 # approval first. No resource is created merely by committing this file.
 services:

@@ -1,3 +1,5 @@
+# File purpose: Registers device tokens and sends pending notification messages through Firebase.
+
 """Private device registration and generic, nonmedical push messages."""
 
 import asyncio
@@ -15,10 +17,12 @@ router = APIRouter(tags=["devices"])
 log = logging.getLogger(__name__)
 
 
+# The installation identity and Firebase token used to register a device for push messages.
 class Device(BaseModel):
     token: str = Field(min_length=20, max_length=4096)
 
 
+# Save this installation's push token for the signed-in user.
 @router.post("/devices")
 async def register(
     payload: Device, request: Request, user: CurrentUser = Depends(get_current_user)
@@ -33,6 +37,7 @@ async def register(
     return {"message": "Device registered."}
 
 
+# Remove this installation's push registration.
 @router.delete("/devices")
 async def unregister(
     payload: Device, request: Request, user: CurrentUser = Depends(get_current_user)
@@ -48,6 +53,7 @@ async def unregister(
     return {"message": "Device removed."}
 
 
+# Send queued notices to the recipient's registered devices and record the outcome.
 def deliver_pending(store):
     for snapshot in (
         store.db.collection("notifications")
@@ -105,6 +111,7 @@ def deliver_pending(store):
             )
 
 
+# Keep looking for notices waiting to be sent as push messages.
 async def push_loop():
     while True:
         try:

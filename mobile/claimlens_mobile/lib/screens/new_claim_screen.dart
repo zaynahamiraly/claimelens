@@ -1,3 +1,5 @@
+// File purpose: Collects claim details and files from the camera, photo library, or file picker.
+
 import 'dart:math';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -12,12 +14,14 @@ import 'claim_details_screen.dart';
 import 'help_screen.dart';
 import '../services/workspace_service.dart';
 
+// Defines the new claim screen used in this part of the app.
 class NewClaimScreen extends StatefulWidget {
   const NewClaimScreen({super.key});
   @override
   State<NewClaimScreen> createState() => _NewClaimScreenState();
 }
 
+// Keeps the changing values and actions for this screen or widget.
 class _NewClaimScreenState extends State<NewClaimScreen> {
   final documents = <SelectedDocument>[];
   final picker = ImagePicker();
@@ -32,6 +36,7 @@ class _NewClaimScreenState extends State<NewClaimScreen> {
   final requestKey =
       List.generate(32, (_) => Random.secure().nextInt(16).toRadixString(16))
           .join();
+  // Release controllers, timers, or listeners owned by this screen when it closes.
   @override
   void dispose() {
     member.dispose();
@@ -40,6 +45,7 @@ class _NewClaimScreenState extends State<NewClaimScreen> {
     super.dispose();
   }
 
+  // Match the filename extension to an allowed document content type.
   String _mime(String name) {
     final lower = name.toLowerCase();
     if (lower.endsWith('.pdf')) return 'application/pdf';
@@ -50,6 +56,7 @@ class _NewClaimScreenState extends State<NewClaimScreen> {
     return 'image/jpeg';
   }
 
+  // Let the user select supported documents from the phone's files.
   Future<void> _pickFiles() async {
     final result = await FilePicker.platform.pickFiles(
       allowMultiple: true,
@@ -73,6 +80,7 @@ class _NewClaimScreenState extends State<NewClaimScreen> {
     });
   }
 
+  // Read camera or library images and prepare them as uploadable documents.
   Future<void> _pickImages(ImageSource source) async {
     final List<XFile> images;
     if (source == ImageSource.gallery) {
@@ -96,7 +104,9 @@ class _NewClaimScreenState extends State<NewClaimScreen> {
     setState(() => documents.addAll(selected));
   }
 
+  // Validate the form, upload a draft, and optionally open OCR processing.
   Future<void> _submit({bool extract = true}) async {
+    // Check the file count and size before sending anything to the server.
     if (documents.isEmpty) {
       setState(() => error = 'Add at least one claim document.');
       return;
@@ -120,6 +130,7 @@ class _NewClaimScreenState extends State<NewClaimScreen> {
       final service = context.read<ClaimsProvider>().service;
       final api = workspaceApi(context);
       if (draftReference == null) {
+        // Keep the draft reference so a later retry can reuse this upload.
         final claim = await service.create(documents, requestKey: requestKey,
             onSendProgress: (sent, total) {
           if (mounted) {
@@ -135,6 +146,7 @@ class _NewClaimScreenState extends State<NewClaimScreen> {
         'treatment_date': treatmentDate?.toIso8601String().substring(0, 10)
       });
       if (!mounted) return;
+      // Continue to OCR, or show the saved draft when extraction was not requested.
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
@@ -150,6 +162,7 @@ class _NewClaimScreenState extends State<NewClaimScreen> {
     }
   }
 
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('New claim')),

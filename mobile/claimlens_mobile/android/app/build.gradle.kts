@@ -1,3 +1,5 @@
+// File purpose: Sets Android identity, SDK versions, Java compatibility, app version, and release signing.
+
 import java.util.Properties
 
 plugins {

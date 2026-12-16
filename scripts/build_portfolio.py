@@ -1,3 +1,5 @@
+# File purpose: Builds the dissertation handbook, numbered source reference, API schema, and downloadable portfolio archive.
+
 """Generate a reproducible, credential-free dissertation handover bundle."""
 from pathlib import Path
 import ast
@@ -14,6 +16,7 @@ sys.path.insert(0, str(ROOT / 'services/api'))
 from app.main import app
 
 
+# Collect the project sources and API schema, then build the handbook and archive.
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     qa_report = ROOT / 'docs/qa-2026-11-24.md'
@@ -96,6 +99,7 @@ def main():
                       'bundle': str(bundle)}))
 
 
+# Convert the portfolio's Markdown text into the matching Word document.
 def make_word(source):
     from docx import Document
     from docx.shared import Inches, Pt, RGBColor

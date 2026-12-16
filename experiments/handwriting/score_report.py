@@ -1,3 +1,5 @@
+# File purpose: Compares model readings with confirmed labels and reports field matches and character errors.
+
 """Summarize literal handwriting errors without printing document contents."""
 import argparse
 from collections import defaultdict
@@ -9,6 +11,7 @@ from decimal import Decimal
 import re
 
 
+# Normalize supported field formatting before comparing a reading with its reference.
 def field_value(field, text):
     """Formatting equivalence only; never guess letters, digits or identities."""
     text = unicodedata.normalize("NFC", text).strip()
@@ -25,6 +28,7 @@ def field_value(field, text):
     return " ".join(text.casefold().split())
 
 
+# Count inserted, deleted, and changed characters between the reading and reference.
 def character_errors(expected, predicted):
     expected = unicodedata.normalize("NFC", expected)
     predicted = unicodedata.normalize("NFC", predicted)
@@ -37,6 +41,7 @@ def character_errors(expected, predicted):
     return previous[-1], len(expected)
 
 
+# Calculate field matches and character error rates from the saved model readings.
 def summarize(report):
     groups = defaultdict(lambda: dict(samples=0, exact=0, normalized=0, edits=0, characters=0, seconds=0))
     for row in report["results"]:
@@ -59,6 +64,7 @@ def summarize(report):
             for name, value in groups.items()}
 
 
+# Compares model readings with confirmed labels and reports field matches and character errors.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("report", type=Path)

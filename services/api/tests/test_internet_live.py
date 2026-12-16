@@ -1,3 +1,5 @@
+# File purpose: Checks the configured reachable API endpoint using integration test settings.
+
 """Opt-in HTTPS smoke test against the actual running API, with synthetic data."""
 
 import os

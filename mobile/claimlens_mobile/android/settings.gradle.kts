@@ -1,3 +1,5 @@
+// File purpose: Loads Flutter's Gradle integration and declares Android build plugin versions.
+
 pluginManagement {
     val flutterSdkPath =
         run {

@@ -1,3 +1,5 @@
+// File purpose: Shows claim totals and shortcuts suited to the signed-in user's role.
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
@@ -9,13 +11,16 @@ import 'help_screen.dart';
 import 'new_claim_screen.dart';
 import 'workspace_screens.dart';
 
+// Defines the dashboard screen used in this part of the app.
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
+// Keeps the changing values and actions for this screen or widget.
 class _DashboardScreenState extends State<DashboardScreen> {
+  // Prepare this screen once when it opens and start any initial loading or listeners.
   @override
   void initState() {
     super.initState();
@@ -25,6 +30,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   void open(Widget screen) =>
       Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<ClaimsProvider>();

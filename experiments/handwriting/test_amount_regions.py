@@ -1,3 +1,5 @@
+# File purpose: Checks total region geometry and prevents uncertain amount readings from becoming confirmed values.
+
 from amount_regions import bounds,locate,numeric_proposal,value_box,decide_readings
 
 

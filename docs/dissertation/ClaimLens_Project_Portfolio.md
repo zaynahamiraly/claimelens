@@ -804,6 +804,8 @@ Generated from the FastAPI OpenAPI schema. Security and role checks must also be
 #### mobile/claimlens_mobile/pubspec.yaml
 
 ```text
+# File purpose: Declares the Dart package, Flutter dependencies, assets, and app version.
+
 name: claimlens
 description: ClaimLens mobile client for claim submission and review.
 publish_to: none
@@ -813,20 +815,31 @@ environment:
   sdk: ">=3.4.0 <4.0.0"
 
 dependencies:
+  # Build the phone screens and use Flutter's standard controls.
   flutter:
     sdk: flutter
+  # Send API requests and upload files with progress updates.
   dio: ^5.7.0
+  # Select documents from the phone's files.
   file_picker: ^8.1.4
+  # Store session tokens using protected device storage.
   flutter_secure_storage: ^9.2.2
+  # Set the correct content type for uploaded documents.
   http_parser: ^4.1.2
+  # Capture a camera photo or select an image from the photo library.
   image_picker: ^1.1.2
+  # Format dates and money for display.
   intl: ^0.20.2
+  # Share account and claim state between screens.
   provider: ^6.1.2
+  # Prepare Firebase and receive device push notifications.
   firebase_core: ^5.2.0
   firebase_messaging: ^17.1.0
+  # Let Android confirm the device owner when unlocking the app.
   local_auth: ^3.0.2
 
 dev_dependencies:
+  # Test widgets and check common Dart coding mistakes during development.
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
@@ -839,20 +852,30 @@ flutter:
 #### services/api/requirements.txt
 
 ```text
+# Build the HTTP API and run its server.
 fastapi==0.141.1
 uvicorn==0.52.1
+# Call Firebase authentication endpoints from the server.
 httpx==0.28.1
+# Read private server settings from the local environment file.
 python-dotenv==1.2.2
+# Accept file uploads sent by the phone.
 python-multipart==0.0.32
+# Read PDF text and render scanned pages for OCR.
 PyMuPDF==1.28.2
+# Prepare image pixels and run PaddleOCR's detection and text recognition models.
 numpy==1.26.4
 opencv-contrib-python==4.10.0.84
 paddlepaddle==3.2.2
 paddleocr==3.7.0
+# Decode phone images and apply their saved rotation.
 Pillow==12.1.1
+# Read text from Word documents.
 python-docx==1.2.0
+# Manage Firebase accounts, Firestore records, and push messages on the server.
 firebase-admin==7.8.0
 
+# Encrypt private documents and backups.
 cryptography==50.0.2
 
 ```
@@ -863,13 +886,13 @@ cryptography==50.0.2
 
 |---|---|
 
-| `firebase/firestore.rules` | 10 |
+| `firebase/firestore.rules` | 12 |
 
-| `mobile/claimlens_mobile/android/app/build.gradle.kts` | 61 |
+| `mobile/claimlens_mobile/android/app/build.gradle.kts` | 63 |
 
 | `mobile/claimlens_mobile/android/app/src/main/AndroidManifest.xml` | 50 |
 
-| `mobile/claimlens_mobile/android/app/src/main/kotlin/ai/claimlens/claimlens_mobile/MainActivity.kt` | 5 |
+| `mobile/claimlens_mobile/android/app/src/main/kotlin/ai/claimlens/claimlens_mobile/MainActivity.kt` | 7 |
 
 | `mobile/claimlens_mobile/android/app/src/main/res/drawable-v21/launch_background.xml` | 12 |
 
@@ -883,136 +906,136 @@ cryptography==50.0.2
 
 | `mobile/claimlens_mobile/android/app/src/main/res/values/styles.xml` | 18 |
 
-| `mobile/claimlens_mobile/android/settings.gradle.kts` | 27 |
+| `mobile/claimlens_mobile/android/settings.gradle.kts` | 29 |
 
-| `mobile/claimlens_mobile/lib/app_theme.dart` | 43 |
+| `mobile/claimlens_mobile/lib/app_theme.dart` | 46 |
 
-| `mobile/claimlens_mobile/lib/config/api_config.dart` | 8 |
+| `mobile/claimlens_mobile/lib/config/api_config.dart` | 11 |
 
-| `mobile/claimlens_mobile/lib/main.dart` | 70 |
+| `mobile/claimlens_mobile/lib/main.dart` | 81 |
 
-| `mobile/claimlens_mobile/lib/models/claim.dart` | 264 |
+| `mobile/claimlens_mobile/lib/models/claim.dart` | 276 |
 
-| `mobile/claimlens_mobile/lib/models/selected_document.dart` | 12 |
+| `mobile/claimlens_mobile/lib/models/selected_document.dart` | 15 |
 
-| `mobile/claimlens_mobile/lib/models/user_profile.dart` | 48 |
+| `mobile/claimlens_mobile/lib/models/user_profile.dart` | 50 |
 
-| `mobile/claimlens_mobile/lib/providers/auth_provider.dart` | 159 |
+| `mobile/claimlens_mobile/lib/providers/auth_provider.dart` | 174 |
 
-| `mobile/claimlens_mobile/lib/providers/claims_provider.dart` | 43 |
+| `mobile/claimlens_mobile/lib/providers/claims_provider.dart` | 48 |
 
-| `mobile/claimlens_mobile/lib/screens/app_shell.dart` | 172 |
+| `mobile/claimlens_mobile/lib/screens/app_shell.dart` | 180 |
 
-| `mobile/claimlens_mobile/lib/screens/chat_screen.dart` | 538 |
+| `mobile/claimlens_mobile/lib/screens/chat_screen.dart` | 562 |
 
-| `mobile/claimlens_mobile/lib/screens/claim_details_screen.dart` | 761 |
+| `mobile/claimlens_mobile/lib/screens/claim_details_screen.dart` | 779 |
 
-| `mobile/claimlens_mobile/lib/screens/claim_review_screen.dart` | 194 |
+| `mobile/claimlens_mobile/lib/screens/claim_review_screen.dart` | 200 |
 
-| `mobile/claimlens_mobile/lib/screens/dashboard_screen.dart` | 286 |
+| `mobile/claimlens_mobile/lib/screens/dashboard_screen.dart` | 292 |
 
-| `mobile/claimlens_mobile/lib/screens/document_preview_screen.dart` | 118 |
+| `mobile/claimlens_mobile/lib/screens/document_preview_screen.dart` | 125 |
 
-| `mobile/claimlens_mobile/lib/screens/extracted_info_screen.dart` | 585 |
+| `mobile/claimlens_mobile/lib/screens/extracted_info_screen.dart` | 603 |
 
-| `mobile/claimlens_mobile/lib/screens/help_screen.dart` | 120 |
+| `mobile/claimlens_mobile/lib/screens/help_screen.dart` | 124 |
 
-| `mobile/claimlens_mobile/lib/screens/history_screen.dart` | 175 |
+| `mobile/claimlens_mobile/lib/screens/history_screen.dart` | 183 |
 
-| `mobile/claimlens_mobile/lib/screens/information_response_screen.dart` | 138 |
+| `mobile/claimlens_mobile/lib/screens/information_response_screen.dart` | 146 |
 
-| `mobile/claimlens_mobile/lib/screens/login_screen.dart` | 180 |
+| `mobile/claimlens_mobile/lib/screens/login_screen.dart` | 187 |
 
-| `mobile/claimlens_mobile/lib/screens/new_claim_screen.dart` | 316 |
+| `mobile/claimlens_mobile/lib/screens/new_claim_screen.dart` | 329 |
 
-| `mobile/claimlens_mobile/lib/screens/password_recovery_screen.dart` | 118 |
+| `mobile/claimlens_mobile/lib/screens/password_recovery_screen.dart` | 125 |
 
-| `mobile/claimlens_mobile/lib/screens/processing_screen.dart` | 133 |
+| `mobile/claimlens_mobile/lib/screens/processing_screen.dart` | 140 |
 
-| `mobile/claimlens_mobile/lib/screens/profile_screen.dart` | 195 |
+| `mobile/claimlens_mobile/lib/screens/profile_screen.dart` | 199 |
 
-| `mobile/claimlens_mobile/lib/screens/required_password_screen.dart` | 114 |
+| `mobile/claimlens_mobile/lib/screens/required_password_screen.dart` | 121 |
 
-| `mobile/claimlens_mobile/lib/screens/signup_screen.dart` | 214 |
+| `mobile/claimlens_mobile/lib/screens/signup_screen.dart` | 222 |
 
-| `mobile/claimlens_mobile/lib/screens/splash_screen.dart` | 32 |
+| `mobile/claimlens_mobile/lib/screens/splash_screen.dart` | 36 |
 
-| `mobile/claimlens_mobile/lib/screens/staff_review_screen.dart` | 262 |
+| `mobile/claimlens_mobile/lib/screens/staff_review_screen.dart` | 272 |
 
-| `mobile/claimlens_mobile/lib/screens/workspace_screens.dart` | 612 |
+| `mobile/claimlens_mobile/lib/screens/workspace_screens.dart` | 645 |
 
-| `mobile/claimlens_mobile/lib/services/api_client.dart` | 182 |
+| `mobile/claimlens_mobile/lib/services/api_client.dart` | 194 |
 
-| `mobile/claimlens_mobile/lib/services/auth_service.dart` | 33 |
+| `mobile/claimlens_mobile/lib/services/auth_service.dart` | 39 |
 
-| `mobile/claimlens_mobile/lib/services/claim_service.dart` | 87 |
+| `mobile/claimlens_mobile/lib/services/claim_service.dart` | 96 |
 
-| `mobile/claimlens_mobile/lib/services/push_service.dart` | 61 |
+| `mobile/claimlens_mobile/lib/services/push_service.dart` | 68 |
 
-| `mobile/claimlens_mobile/lib/services/workspace_service.dart` | 37 |
+| `mobile/claimlens_mobile/lib/services/workspace_service.dart` | 41 |
 
-| `mobile/claimlens_mobile/lib/widgets/claim_card.dart` | 78 |
+| `mobile/claimlens_mobile/lib/widgets/claim_card.dart` | 82 |
 
-| `mobile/claimlens_mobile/lib/widgets/claimlens_logo.dart` | 50 |
+| `mobile/claimlens_mobile/lib/widgets/claimlens_logo.dart` | 57 |
 
-| `mobile/claimlens_mobile/lib/widgets/ocr_review_hint.dart` | 14 |
+| `mobile/claimlens_mobile/lib/widgets/ocr_review_hint.dart` | 17 |
 
-| `mobile/claimlens_mobile/lib/widgets/session_guard.dart` | 157 |
+| `mobile/claimlens_mobile/lib/widgets/session_guard.dart` | 172 |
 
-| `mobile/claimlens_mobile/lib/widgets/status_chip.dart` | 38 |
+| `mobile/claimlens_mobile/lib/widgets/status_chip.dart` | 42 |
 
-| `mobile/claimlens_mobile/lib/widgets/workspace_form.dart` | 163 |
+| `mobile/claimlens_mobile/lib/widgets/workspace_form.dart` | 171 |
 
-| `mobile/claimlens_mobile/pubspec.yaml` | 29 |
+| `mobile/claimlens_mobile/pubspec.yaml` | 42 |
 
-| `services/api/app/__init__.py` | 0 |
+| `services/api/app/__init__.py` | 1 |
 
-| `services/api/app/backups.py` | 157 |
+| `services/api/app/backups.py` | 163 |
 
-| `services/api/app/config.py` | 49 |
+| `services/api/app/config.py` | 55 |
 
-| `services/api/app/documents.py` | 175 |
+| `services/api/app/documents.py` | 191 |
 
-| `services/api/app/extraction.py` | 417 |
+| `services/api/app/extraction.py` | 430 |
 
-| `services/api/app/firebase.py` | 504 |
+| `services/api/app/firebase.py` | 527 |
 
-| `services/api/app/hardening.py` | 76 |
+| `services/api/app/hardening.py` | 80 |
 
-| `services/api/app/jobs.py` | 128 |
+| `services/api/app/jobs.py` | 136 |
 
-| `services/api/app/main.py` | 99 |
+| `services/api/app/main.py` | 105 |
 
-| `services/api/app/ocr.py` | 55 |
+| `services/api/app/ocr.py` | 59 |
 
-| `services/api/app/permissions.py` | 41 |
+| `services/api/app/permissions.py` | 45 |
 
-| `services/api/app/processing.py` | 304 |
+| `services/api/app/processing.py` | 314 |
 
-| `services/api/app/provision_staff.py` | 82 |
+| `services/api/app/provision_staff.py` | 86 |
 
-| `services/api/app/push.py` | 117 |
+| `services/api/app/push.py` | 124 |
 
-| `services/api/app/routers/__init__.py` | 1 |
+| `services/api/app/routers/__init__.py` | 3 |
 
-| `services/api/app/routers/auth.py` | 159 |
+| `services/api/app/routers/auth.py` | 169 |
 
-| `services/api/app/routers/chat.py` | 359 |
+| `services/api/app/routers/chat.py` | 380 |
 
-| `services/api/app/routers/claim_tools.py` | 321 |
+| `services/api/app/routers/claim_tools.py` | 339 |
 
-| `services/api/app/routers/claims.py` | 462 |
+| `services/api/app/routers/claims.py` | 475 |
 
-| `services/api/app/routers/profile.py` | 113 |
+| `services/api/app/routers/profile.py` | 122 |
 
-| `services/api/app/routers/workspace.py` | 592 |
+| `services/api/app/routers/workspace.py` | 625 |
 
-| `services/api/app/schemas.py` | 154 |
+| `services/api/app/schemas.py` | 172 |
 
-| `services/api/app/security.py` | 65 |
+| `services/api/app/security.py` | 69 |
 
-| `services/api/app/serve.py` | 26 |
+| `services/api/app/serve.py` | 29 |
 
-| `services/api/app/workflow.py` | 451 |
+| `services/api/app/workflow.py` | 467 |
 
-| `services/api/requirements.txt` | 15 |
+| `services/api/requirements.txt` | 25 |

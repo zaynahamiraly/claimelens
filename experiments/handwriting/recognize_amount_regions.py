@@ -1,3 +1,5 @@
+# File purpose: Reads automatically located amount crops and records agreement or uncertainty.
+
 """Evaluate experimental whole-photo total localization and line recognition."""
 import argparse
 import json
@@ -8,6 +10,7 @@ from amount_regions import numeric_proposal,decide_readings
 from score_report import field_value
 
 
+# Reads automatically located amount crops and records agreement or uncertainty.
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("regions",type=Path)

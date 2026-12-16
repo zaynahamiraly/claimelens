@@ -1,3 +1,5 @@
+# File purpose: Checks account safeguards, workflow permissions, receipts, settings, and payment rules.
+
 from types import SimpleNamespace
 import io
 import zipfile

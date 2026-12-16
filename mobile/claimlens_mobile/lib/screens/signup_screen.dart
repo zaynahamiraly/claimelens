@@ -1,9 +1,12 @@
+// File purpose: Registers a new client account and explains the email confirmation step.
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
 import '../services/api_client.dart';
 
+// Defines the signup screen used in this part of the app.
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key, this.initialEmail = ''});
   final String initialEmail;
@@ -12,6 +15,7 @@ class SignupScreen extends StatefulWidget {
   State<SignupScreen> createState() => _SignupScreenState();
 }
 
+// Keeps the changing values and actions for this screen or widget.
 class _SignupScreenState extends State<SignupScreen> {
   final form = GlobalKey<FormState>();
   final name = TextEditingController();
@@ -21,6 +25,7 @@ class _SignupScreenState extends State<SignupScreen> {
   bool busy = false, hidden = true;
   String? error, success;
 
+  // Release controllers, timers, or listeners owned by this screen when it closes.
   @override
   void dispose() {
     for (final controller in [name, email, password, confirm]) {
@@ -29,9 +34,11 @@ class _SignupScreenState extends State<SignupScreen> {
     super.dispose();
   }
 
+  // Return to sign-in after the client has created an account.
   void backToLogin() =>
       Navigator.pop(context, success == null ? null : email.text.trim());
 
+  // Validate registration details, request a client account, and show the email confirmation instructions.
   Future<void> submit() async {
     if (busy || !form.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
@@ -66,6 +73,7 @@ class _SignupScreenState extends State<SignupScreen> {
     }
   }
 
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(

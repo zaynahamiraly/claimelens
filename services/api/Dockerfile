@@ -1,3 +1,5 @@
+# File purpose: Describes the Python container environment and API startup command.
+
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \

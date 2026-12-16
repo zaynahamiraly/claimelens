@@ -1,3 +1,5 @@
+# File purpose: Checks chat input validation and role and conversation access rules without live accounts.
+
 from types import SimpleNamespace
 import pytest
 from fastapi import HTTPException

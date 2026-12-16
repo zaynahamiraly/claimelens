@@ -1,5 +1,8 @@
+// File purpose: Sets the shared colours, text styles, and light and dark themes.
+
 import 'package:flutter/material.dart';
 
+// Build matching light or dark styles for the whole app.
 ThemeData claimLensTheme(Brightness brightness) {
   final dark = brightness == Brightness.dark;
   final scheme = ColorScheme.fromSeed(

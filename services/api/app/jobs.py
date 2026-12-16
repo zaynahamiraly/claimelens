@@ -1,3 +1,5 @@
+# File purpose: Saves OCR jobs in Firestore and retries interrupted work using temporary worker leases.
+
 """Durable Firestore OCR queue with leases and bounded recovery after a restart."""
 
 import asyncio
@@ -12,6 +14,7 @@ from .firebase import FirebaseGateway, now
 log = logging.getLogger(__name__)
 
 
+# Prepare the initial saved state for a new OCR job.
 def queue_record(claim, actor):
     return {
         "claim_id": claim["id"],
@@ -23,6 +26,7 @@ def queue_record(claim, actor):
     }
 
 
+# Save the claim's OCR job so work can continue outside the upload request.
 async def enqueue(gateway, claim, actor):
     await asyncio.to_thread(
         gateway.db.collection("processing_queue").document(claim["id"]).set,
@@ -30,6 +34,7 @@ async def enqueue(gateway, claim, actor):
     )
 
 
+# Find eligible queued work and reserve one job for this worker.
 def take_job(store, worker):
     candidates = list(
         store.db.collection("processing_queue")
@@ -40,6 +45,7 @@ def take_job(store, worker):
     candidates.sort(key=lambda s: s.to_dict().get("created_at", ""))
     for candidate in candidates:
 
+        # Claim this queued job only if its previous worker lease has ended.
         @firestore.transactional
         def acquire(transaction):
             record = candidate.reference.get(transaction=transaction).to_dict() or {}
@@ -82,6 +88,7 @@ def take_job(store, worker):
     return None
 
 
+# Extend the worker's lease while its OCR job is still running.
 async def heartbeat(job):
     while True:
         await asyncio.sleep(20)
@@ -90,6 +97,7 @@ async def heartbeat(job):
         )
 
 
+# Repeatedly take queued OCR jobs and record success or failure.
 async def worker_loop():
     worker = secrets.token_hex(12)
     while True:

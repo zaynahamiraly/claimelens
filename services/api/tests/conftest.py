@@ -1,3 +1,5 @@
+# File purpose: Supplies shared test setup and fixtures for the API tests.
+
 import os
 
 # Unit tests must never start an external database worker implicitly.

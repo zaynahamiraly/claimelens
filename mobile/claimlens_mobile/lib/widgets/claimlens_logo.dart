@@ -1,8 +1,12 @@
+// File purpose: Draws the ClaimLens logo directly in Flutter.
+
 import 'package:flutter/material.dart';
 
+// Defines the claim lens logo used in this part of the app.
 class ClaimLensLogo extends StatelessWidget {
   const ClaimLensLogo({super.key, this.size = 64});
   final double size;
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
       child: Center(
@@ -13,8 +17,10 @@ class ClaimLensLogo extends StatelessWidget {
               child: CustomPaint(painter: const _LogoPainter()))));
 }
 
+// Defines the logo painter used in this part of the app.
 class _LogoPainter extends CustomPainter {
   const _LogoPainter();
+  // Draw the logo shapes on the available canvas.
   @override
   void paint(Canvas canvas, Size size) {
     final side = size.width;
@@ -45,6 +51,7 @@ class _LogoPainter extends CustomPainter {
         mint);
   }
 
+  // Keep the existing logo painting because its design does not change.
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

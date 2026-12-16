@@ -1,3 +1,5 @@
+// File purpose: Keeps track of sign-in, the current user, the app lock, and account changes.
+
 import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
 
@@ -7,6 +9,7 @@ import '../services/auth_service.dart';
 import '../services/push_service.dart';
 import 'package:local_auth/local_auth.dart';
 
+// Defines the auth provider used in this part of the app.
 class AuthProvider extends ChangeNotifier {
   AuthProvider(this.client) : service = AuthService(client) {
     client.onSessionExpired = () {
@@ -25,10 +28,12 @@ class AuthProvider extends ChangeNotifier {
   bool get authenticated => user != null;
   bool locked = false;
   DateTime lastActivity = DateTime.now();
+  // Remember the latest user activity so the idle lock timer can reset.
   void touch() {
     if (!locked) lastActivity = DateTime.now();
   }
 
+  // Hide the signed-in workspace until the user unlocks it.
   void lock() {
     if (user != null && !locked) {
       locked = true;
@@ -36,6 +41,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  // Check the entered password before showing the locked workspace again.
   Future<void> unlock(String password) async {
     await client.dio
         .post<dynamic>('/profile/unlock', data: {'password': password});
@@ -44,6 +50,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Ask Android to verify the device owner, then recheck the app profile.
   Future<bool> unlockWithDevice() async {
     final local = LocalAuthentication();
     if (!await local.isDeviceSupported()) {
@@ -64,6 +71,7 @@ class AuthProvider extends ChangeNotifier {
     return true;
   }
 
+  // Reload the saved account, refreshing its session token when requested.
   Future<void> reloadProfile({bool refreshToken = false}) async {
     if (refreshToken && !await client.refreshSession()) {
       throw Exception('Sign in again to refresh your session.');
@@ -72,6 +80,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Send the changed account details and update the profile shown by the app.
   Future<void> updateProfile(Map<String, dynamic> values) async {
     final response =
         await client.dio.put<Map<String, dynamic>>('/profile', data: values);
@@ -79,6 +88,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Send the old and new passwords, then save the replacement session.
   Future<void> changePassword(String current, String password) async {
     final response = await client.dio.post<Map<String, dynamic>>(
         '/profile/password',
@@ -90,11 +100,13 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Clear the last account error and refresh the listening screens.
   void clearError() {
     error = null;
     notifyListeners();
   }
 
+  // Restore a saved session and profile, keeping temporary network errors available for retry.
   Future<void> initialise() async {
     initialising = true;
     error = null;
@@ -117,6 +129,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Send the sign-in details and update the account or display the returned error.
   Future<bool> login(String email, String password) async {
     busy = true;
     error = null;
@@ -135,6 +148,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  // Sign out and remove the local session even when the connection fails.
   Future<void> logout() async {
     busy = true;
     notifyListeners();
@@ -149,6 +163,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  // Check the replacement server and reset the account state for that connection.
   Future<void> changeServer(String value) async {
     await client.configureServer(value);
     user = null;

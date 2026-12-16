@@ -1,14 +1,14 @@
 [
   {
     "path": "firebase/firestore.rules",
-    "lines": 10,
-    "sha256": "a69a1d7bfa483d2e34371696e4b335491957f7eb304d005dddf74f578f3ea097",
+    "lines": 12,
+    "sha256": "1f62c39b42d4ebec990909ecd1f4c70fdf48a362a39243c73fdb11b63551b190",
     "symbols": []
   },
   {
     "path": "mobile/claimlens_mobile/android/app/build.gradle.kts",
-    "lines": 61,
-    "sha256": "494fc8fb13c1c97ba7ce8cb21aea73631e31ac9b479bac1571babe5769fedbd1",
+    "lines": 63,
+    "sha256": "902131c0729bda21069d2cbf1643c0c3165d56612304d99ebaba480ed6848240",
     "symbols": []
   },
   {
@@ -19,8 +19,8 @@
   },
   {
     "path": "mobile/claimlens_mobile/android/app/src/main/kotlin/ai/claimlens/claimlens_mobile/MainActivity.kt",
-    "lines": 5,
-    "sha256": "1fef5c2dfb4caaaf74a28f171620415aaa5efcfb390e23406d1ba28de6558bb0",
+    "lines": 7,
+    "sha256": "e4bbe56c9201eb899d2e8de2791e02208e29fc4af4fccd9bbb89eea8d43a9463",
     "symbols": []
   },
   {
@@ -61,749 +61,749 @@
   },
   {
     "path": "mobile/claimlens_mobile/android/settings.gradle.kts",
-    "lines": 27,
-    "sha256": "0d188ac3cb95977eef65bb3a3a9d248e05c03b4f6750028e318c446324001043",
+    "lines": 29,
+    "sha256": "9a93c6f4ecb8ca71a3c52f37c3a0a948fe0b7dd80cc9011a0c1e71a5811502ae",
     "symbols": []
   },
   {
     "path": "mobile/claimlens_mobile/lib/app_theme.dart",
-    "lines": 43,
-    "sha256": "fff1aed858ee9509742e6fefd29f84f31a458c73db4f62420b9ec368319bf9b6",
+    "lines": 46,
+    "sha256": "0a8bee658483ae569fd0c0e125e12a3cc5ae15a509726b514f405b1124b60b0a",
     "symbols": []
   },
   {
     "path": "mobile/claimlens_mobile/lib/config/api_config.dart",
-    "lines": 8,
-    "sha256": "608107b4f6c81f85f720fa879f29192cb99f174302fb98d5df3a31d86d6408f5",
+    "lines": 11,
+    "sha256": "3eb7a32b8f584acc5edb7ba0c20f3e774d8b991720a664517977af75472558cd",
     "symbols": [
-      "`ApiConfig`: L1"
+      "`ApiConfig`: L4"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/main.dart",
-    "lines": 70,
-    "sha256": "1247186ecb4cabe5ee8e708c59379b3e2375f98b62e4e2029ed9184eac1eb37a",
+    "lines": 81,
+    "sha256": "ffff6808b3de145945291d63b6c902c60b54e80f5c1f90252d52023142b0cb00",
     "symbols": [
-      "`ClaimLensApp`: L27",
-      "`AuthGate`: L56"
+      "`ClaimLensApp`: L33",
+      "`AuthGate`: L64"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/models/claim.dart",
-    "lines": 264,
-    "sha256": "b9f82e251f300acb7f80063bc80a46865296cc40c931fe0a1fe408ede3741e21",
+    "lines": 276,
+    "sha256": "6938b8967980cd79bf2aa07d49cf3a1a12e3fe68830b17a7110da29ba263fc32",
     "symbols": [
-      "`ClaimSummary`: L4",
-      "`ExtractedField`: L43",
-      "`ClaimDocument`: L70",
-      "`ClaimDetails`: L137",
-      "`DashboardData`: L193",
-      "`DocumentConfirmation`: L233",
-      "`FieldCorrection`: L254"
+      "`ClaimSummary`: L8",
+      "`ExtractedField`: L48",
+      "`ClaimDocument`: L76",
+      "`ClaimDetails`: L144",
+      "`DashboardData`: L201",
+      "`DocumentConfirmation`: L242",
+      "`FieldCorrection`: L265"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/models/selected_document.dart",
-    "lines": 12,
-    "sha256": "a60a21435d96b3d1e1e435ef009aedc8e5bf9a5c4d41448389dbdd7ce9e6ad6c",
+    "lines": 15,
+    "sha256": "c50b1630c14a3fa32c5b43de09a3d2374076a36447662ce612a67ea71ab538c9",
     "symbols": [
-      "`SelectedDocument`: L3"
+      "`SelectedDocument`: L6"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/models/user_profile.dart",
-    "lines": 48,
-    "sha256": "3b73047c17014ed0cfd76dccecf41058b7434ea2bf7dc54c63fe459b95fa1a80",
+    "lines": 50,
+    "sha256": "a4b185d6c1d88ab1b7a3fbbbe9c4715f7d057805ecad43fde5a43b0c76ad3002",
     "symbols": [
-      "`UserProfile`: L1"
+      "`UserProfile`: L3"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/providers/auth_provider.dart",
-    "lines": 159,
-    "sha256": "ea8a0a276b6ea9ed550e8892839ed43b6caff68fe18b58aac103a226e1147758",
+    "lines": 174,
+    "sha256": "a53451c7f323e146c81cf29a3393f05d39da4b0dad94238317e112b5ad3a3766",
     "symbols": [
-      "`AuthProvider`: L10"
+      "`AuthProvider`: L13"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/providers/claims_provider.dart",
-    "lines": 43,
-    "sha256": "ea3355ea87d93260327393f8e34b20c47b2adf4ec100009799caa463227a8660",
+    "lines": 48,
+    "sha256": "316133b95d8cf9b0dd50876b0282bdd9886448a0f30d24b878443ca7e83a03de",
     "symbols": [
-      "`ClaimsProvider`: L7"
+      "`ClaimsProvider`: L10"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/screens/app_shell.dart",
-    "lines": 172,
-    "sha256": "770d346cdcbba8b363b684860959f7f9591d0de1076a9ad211169379202fb43a",
+    "lines": 180,
+    "sha256": "4286af1f2472a5fe1f4343f286b91c9385474f23cd796e98c8e6a1de89d05039",
     "symbols": [
-      "`AppShell`: L16",
-      "`_AppShellState`: L22"
+      "`AppShell`: L19",
+      "`_AppShellState`: L26"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/screens/chat_screen.dart",
-    "lines": 538,
-    "sha256": "6892b69009d7fa5ba5a0fff9b248cbcd4e9a9a16f914686250a53d21ee29a8c1",
+    "lines": 562,
+    "sha256": "66ed2360c46f7abf56acf825a364d801daea8c3bfb44b3d8301b917d6c898a07",
     "symbols": [
-      "`ChatInboxScreen`: L26",
-      "`_ChatInboxScreenState`: L33",
-      "`ChatThreadScreen`: L218",
-      "`_ChatThreadScreenState`: L225"
+      "`ChatInboxScreen`: L31",
+      "`_ChatInboxScreenState`: L39",
+      "`ChatThreadScreen`: L233",
+      "`_ChatThreadScreenState`: L241"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/screens/claim_details_screen.dart",
-    "lines": 761,
-    "sha256": "1c482a41669368ac68a4af12e321d90c8ab1fc4a921e056133cc4dca6806489c",
+    "lines": 779,
+    "sha256": "bdabb036c942d19913e568cfc5ca6c14175c2aa25c9ae08c05bb9ed43b2d988f",
     "symbols": [
-      "`ClaimDetailsScreen`: L19",
-      "`_ClaimDetailsScreenState`: L31",
-      "`_ProgressTimeline`: L615",
-      "`_Value`: L672",
-      "`_DocumentCard`: L703"
+      "`ClaimDetailsScreen`: L22",
+      "`_ClaimDetailsScreenState`: L35",
+      "`_ProgressTimeline`: L628",
+      "`_Value`: L687",
+      "`_DocumentCard`: L720"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/screens/claim_review_screen.dart",
-    "lines": 194,
-    "sha256": "d8069357e6ef39380e2321c9e5c06acbc779bacdc86fa2be64033dbe9bc8e950",
+    "lines": 200,
+    "sha256": "487d193eeebc3e9c2d3626d1d06c99e9cc66fb24400d88dd7b976c5d2ce10e33",
     "symbols": [
-      "`ClaimReviewScreen`: L9",
-      "`_ClaimReviewScreenState`: L27"
+      "`ClaimReviewScreen`: L12",
+      "`_ClaimReviewScreenState`: L31"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/screens/dashboard_screen.dart",
-    "lines": 286,
-    "sha256": "5e455840a7a5fb7cf8b85f20ca5d0a5271fdc06b62b9fb81137fd08dbe260500",
+    "lines": 292,
+    "sha256": "46275af521393a0f30afb5c3ff1ae14f33e3ddc57890e1274371ae69e15398ac",
     "symbols": [
-      "`DashboardScreen`: L12",
-      "`_DashboardScreenState`: L18"
+      "`DashboardScreen`: L15",
+      "`_DashboardScreenState`: L22"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/screens/document_preview_screen.dart",
-    "lines": 118,
-    "sha256": "80e1ac96c36dec7d8fb88b4586e2ef0cd320a805c48f6418078071cfa558d095",
+    "lines": 125,
+    "sha256": "5eaa794a91adb2cd3af357364f11e9dca7b1e4b0451c704c46f49aaa58a9b587",
     "symbols": [
-      "`DocumentPreviewScreen`: L8",
-      "`_DocumentPreviewScreenState`: L19"
+      "`DocumentPreviewScreen`: L11",
+      "`_DocumentPreviewScreenState`: L23"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/screens/extracted_info_screen.dart",
-    "lines": 585,
-    "sha256": "a7da7f5616e6b0edcd33b7b3494a13fb2dc3dd400fcc860b55ff7d5fe4b26bf2",
+    "lines": 603,
+    "sha256": "5e03040b0c6cbcfcce8df5ca07af47d4c726d8f72bb381e456e19a43e5b6c812",
     "symbols": [
-      "`ExtractedInfoScreen`: L12",
-      "`_ExtractedInfoScreenState`: L19",
-      "`_ConfidenceField`: L337",
-      "`_SourceReadings`: L361",
-      "`_DocumentEditor`: L406"
+      "`ExtractedInfoScreen`: L15",
+      "`_ExtractedInfoScreenState`: L23",
+      "`_ConfidenceField`: L349",
+      "`_SourceReadings`: L375",
+      "`_DocumentEditor`: L423"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/screens/help_screen.dart",
-    "lines": 120,
-    "sha256": "f27d113421db6b7af224dc095106542b31a299e7190d0ffcb74e934733bbfe7a",
+    "lines": 124,
+    "sha256": "48767a97dbc2616b5da759e054eb50bc39f4415bf84e0482f3112b5d89755c7a",
     "symbols": [
-      "`HelpScreen`: L8"
+      "`HelpScreen`: L11"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/screens/history_screen.dart",
-    "lines": 175,
-    "sha256": "2c475787458c5505822adf6ef8a663b06eadbaf4d37c60f21f0e47bc236f0962",
+    "lines": 183,
+    "sha256": "d7b52638e65f07ef2f1c3db895c05185121965293485f2fac713b9c36e738c7a",
     "symbols": [
-      "`HistoryScreen`: L10",
-      "`_HistoryScreenState`: L18"
+      "`HistoryScreen`: L13",
+      "`_HistoryScreenState`: L22"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/screens/information_response_screen.dart",
-    "lines": 138,
-    "sha256": "b2b7664b2bf8a483b799d82e5dd00918c6ed248acf69ed52fe352057ce2253d4",
+    "lines": 146,
+    "sha256": "515408c4f0a1b11f68670fbeab4b3f7c9bd4ad3d9b73e42d8178f0fe9df0e4d0",
     "symbols": [
-      "`InformationResponseScreen`: L7",
-      "`_InformationResponseScreenState`: L17"
+      "`InformationResponseScreen`: L10",
+      "`_InformationResponseScreenState`: L21"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/screens/login_screen.dart",
-    "lines": 180,
-    "sha256": "386f890cbb137e310f939fa372c0a9bc9f0cdb8e763557096ae035f8e7c01a5c",
+    "lines": 187,
+    "sha256": "b90b88f7eaa2d320a8913a43457da33908693913d3affca17a06140095c206fa",
     "symbols": [
-      "`LoginScreen`: L11",
-      "`_LoginScreenState`: L17"
+      "`LoginScreen`: L14",
+      "`_LoginScreenState`: L21"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/screens/new_claim_screen.dart",
-    "lines": 316,
-    "sha256": "b39482702a282032dc1e9c193cb73df8d2d7c6c9cab0913543d90aef8dcb1bac",
+    "lines": 329,
+    "sha256": "c8fbbdaa953dae1ff133365a5e0dec140dc75e13c26fa416c13431d78fb0fb26",
     "symbols": [
-      "`NewClaimScreen`: L15",
-      "`_NewClaimScreenState`: L21"
+      "`NewClaimScreen`: L18",
+      "`_NewClaimScreenState`: L25"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/screens/password_recovery_screen.dart",
-    "lines": 118,
-    "sha256": "f1284cb339d0be79e51433ebc95a248e89710257643688bdc9c827e1f21a7a9b",
+    "lines": 125,
+    "sha256": "faf586da7c73ce128b8f84bc26c836c08173a19339d42dc6caf848ada28627bd",
     "symbols": [
-      "`PasswordRecoveryScreen`: L7",
-      "`_PasswordRecoveryScreenState`: L14"
+      "`PasswordRecoveryScreen`: L10",
+      "`_PasswordRecoveryScreenState`: L18"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/screens/processing_screen.dart",
-    "lines": 133,
-    "sha256": "ca17d45cb618af324623e391eef3510fa824943afcebdb280614fd3aa030c8b4",
+    "lines": 140,
+    "sha256": "661746eb4b288230cce4186dbe08373fabc04788f2308c2404cc0ddd2aa6ef93",
     "symbols": [
-      "`ProcessingScreen`: L9",
-      "`_ProcessingScreenState`: L16"
+      "`ProcessingScreen`: L12",
+      "`_ProcessingScreenState`: L20"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/screens/profile_screen.dart",
-    "lines": 195,
-    "sha256": "943cbe6c91b5c061fc6d73d529fecfa45c525e2b4d89820178e235678a4619c5",
+    "lines": 199,
+    "sha256": "75c59070683db83ebc960ed4df5811b802681b7fa75ec0331f1e9a128380b63f",
     "symbols": [
-      "`ProfileScreen`: L8"
+      "`ProfileScreen`: L11"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/screens/required_password_screen.dart",
-    "lines": 114,
-    "sha256": "80c28fa901a0912117b929aa75185045063f1e692b27136971b836af392a16ab",
+    "lines": 121,
+    "sha256": "36afb1b5d069432ba2563d139047c708358092bb9d4608da29827fd01bebd2af",
     "symbols": [
-      "`RequiredPasswordScreen`: L6",
-      "`_RequiredPasswordScreenState`: L12"
+      "`RequiredPasswordScreen`: L9",
+      "`_RequiredPasswordScreenState`: L16"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/screens/signup_screen.dart",
-    "lines": 214,
-    "sha256": "65479c4e1649489702ffbae39d7e59d24c8e3e709a436e41fbbae4c7626bba0d",
+    "lines": 222,
+    "sha256": "add3f6bebaba7ee5c2c2ec2013d5fb3061411114243148df3529bb8bc9789c1b",
     "symbols": [
-      "`SignupScreen`: L7",
-      "`_SignupScreenState`: L15"
+      "`SignupScreen`: L10",
+      "`_SignupScreenState`: L19"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/screens/splash_screen.dart",
-    "lines": 32,
-    "sha256": "1f644a10365b8ec8736c8472da1877baa8013bd364784c0317dc435db715b231",
+    "lines": 36,
+    "sha256": "e274dda982b1b9cc99d807c80d79b7e96c4059cc98f3709d6cdf384e92c6ea8c",
     "symbols": [
-      "`SplashScreen`: L4"
+      "`SplashScreen`: L7"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/screens/staff_review_screen.dart",
-    "lines": 262,
-    "sha256": "470d7d339d59a070293533acf1dd5d682a45f4711cba7e2da2092d1409e6095a",
+    "lines": 272,
+    "sha256": "ecde4bab84fbc0a25b3c71a6f47c9c03be34778b0b4e210818119ccec927121f",
     "symbols": [
-      "`StaffReviewScreen`: L8",
-      "`_StaffReviewScreenState`: L15"
+      "`StaffReviewScreen`: L11",
+      "`_StaffReviewScreenState`: L19"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/screens/workspace_screens.dart",
-    "lines": 612,
-    "sha256": "e98e508ba2571bfac2243f1d59adf79619e66e8ccad1369fe4138adde7496fff",
+    "lines": 645,
+    "sha256": "d60e1df0f0be18b2dfc7f1c3218ac1093384748643ccbc9d24d934fc65e26195",
     "symbols": [
-      "`WorkspaceMenuScreen`: L13",
-      "`WorkspaceData`: L79",
-      "`_WorkspaceDataState`: L94",
-      "`NotificationsScreen`: L155",
-      "`AnalyticsScreen`: L205",
-      "`_AnalyticsScreenState`: L211",
-      "`AuditScreen`: L292",
-      "`_AuditScreenState`: L298",
-      "`UsersScreen`: L337",
-      "`_UsersScreenState`: L343",
-      "`_Empty`: L564",
-      "`_Heading`: L583",
-      "`_Total`: L592"
+      "`WorkspaceMenuScreen`: L16",
+      "`WorkspaceData`: L84",
+      "`_WorkspaceDataState`: L100",
+      "`NotificationsScreen`: L166",
+      "`AnalyticsScreen`: L218",
+      "`_AnalyticsScreenState`: L225",
+      "`AuditScreen`: L308",
+      "`_AuditScreenState`: L315",
+      "`UsersScreen`: L356",
+      "`_UsersScreenState`: L363",
+      "`_Empty`: L591",
+      "`_Heading`: L612",
+      "`_Total`: L623"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/services/api_client.dart",
-    "lines": 182,
-    "sha256": "a99b344d5fcf2064338f5311797d086bc67d61f0aebf576f53ea4643b25dc522",
+    "lines": 194,
+    "sha256": "f74c558f60cc83e9aaa56d70ab3601c4779016455c19ba27db2c43abdbce9a81",
     "symbols": [
-      "`ApiClient`: L9"
+      "`ApiClient`: L12"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/services/auth_service.dart",
-    "lines": 33,
-    "sha256": "3c08690fb18bd3a09edae3a0e4a97bf88ba2dcc0d294839f7d1d45e7ab170245",
+    "lines": 39,
+    "sha256": "351e79db5a7bb362dde511812a3aa4411afbb259442accd27e1b58957860e5de",
     "symbols": [
-      "`AuthService`: L4"
+      "`AuthService`: L7"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/services/claim_service.dart",
-    "lines": 87,
-    "sha256": "53e9e02270beddf143512cd43452a1f8930be7b567025c6c675f2cdbb11c4487",
+    "lines": 96,
+    "sha256": "e6ebecb6e390b1f3cdafc02420de54f7fd4a0b213a1d88ace9e56ec78b48e4e6",
     "symbols": [
-      "`ClaimService`: L8"
+      "`ClaimService`: L11"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/services/push_service.dart",
-    "lines": 61,
-    "sha256": "904d45fe8ca8af054ffcc9d20317505fd9542913edf4b21fbf01b17bc9d69047",
+    "lines": 68,
+    "sha256": "0a8510c5d410d0c8e79befa35a999b41f693c9b928f7f87f6cc00dc0f0883dfd",
     "symbols": [
-      "`PushService`: L13"
+      "`PushService`: L17"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/services/workspace_service.dart",
-    "lines": 37,
-    "sha256": "0fb054a054f728f2d200ce0552f32fcbb163c25c91b6abd89ccec7fa8b4d0492",
+    "lines": 41,
+    "sha256": "b224d8b54d5f32a825cf25fb9a5f6ccd5bc53a574781f31ac9d3c9f3ac0f0dac",
     "symbols": []
   },
   {
     "path": "mobile/claimlens_mobile/lib/widgets/claim_card.dart",
-    "lines": 78,
-    "sha256": "3a77721f917736c98c877f7eed047426171ea00aa14d4631425ba99c09b6ff9f",
+    "lines": 82,
+    "sha256": "73888585c856f6ff94772ce32403f4313ccf00c580d35401119b7c57f17c8db9",
     "symbols": [
-      "`ClaimCard`: L8"
+      "`ClaimCard`: L11"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/widgets/claimlens_logo.dart",
-    "lines": 50,
-    "sha256": "82cb3233899f96230bc4ccb993e341e4d4fa7b5e7f16b926bf107e5b198d5c01",
+    "lines": 57,
+    "sha256": "014ed564a4b5c79f1334655a1c33238350925b30896a4e864fa361bae520b15b",
     "symbols": [
-      "`ClaimLensLogo`: L3",
-      "`_LogoPainter`: L16"
+      "`ClaimLensLogo`: L6",
+      "`_LogoPainter`: L21"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/widgets/ocr_review_hint.dart",
-    "lines": 14,
-    "sha256": "9045d454007c822da31a1a251fa3a9751d95faee5a143331441da65711602e11",
+    "lines": 17,
+    "sha256": "218df6bef0b3032fb66a20aad1875675aa6266a28261b62c10a1f3dab8b48a32",
     "symbols": []
   },
   {
     "path": "mobile/claimlens_mobile/lib/widgets/session_guard.dart",
-    "lines": 157,
-    "sha256": "2a4b75bf1876450d446110ae0a8ab71b2cbb34a3e69defeaad71e6af5c2dc52f",
+    "lines": 172,
+    "sha256": "61209d0469ce22f9ba6c8294f4f3c19aa8cf8a936f25da9c035370eb78040e2b",
     "symbols": [
-      "`SessionGuard`: L7",
-      "`_SessionGuardState`: L14",
-      "`_UnlockScreen`: L60",
-      "`_UnlockScreenState`: L66"
+      "`SessionGuard`: L10",
+      "`_SessionGuardState`: L18",
+      "`_UnlockScreen`: L70",
+      "`_UnlockScreenState`: L77"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/widgets/status_chip.dart",
-    "lines": 38,
-    "sha256": "5543a71f985b29a6e2cb62305ca17558e9eab0539a2fdea5d1b4d37b6832e179",
+    "lines": 42,
+    "sha256": "6146b5d4d444b8ba57a73b1218f58603ed68beef4aec4d7d727f61b9036e40bc",
     "symbols": [
-      "`StatusChip`: L3"
+      "`StatusChip`: L6"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/lib/widgets/workspace_form.dart",
-    "lines": 163,
-    "sha256": "dc68b01a902db276749e377aa7e8b5269908829d8a8a89bee80bf8c80c853e09",
+    "lines": 171,
+    "sha256": "d9dc0fb25f10934f211a494c48418b0a70acee050782bb196666f7a7ebb65efa",
     "symbols": [
-      "`FormEntry`: L5",
-      "`_WorkspaceForm`: L37",
-      "`_WorkspaceFormState`: L52"
+      "`FormEntry`: L8",
+      "`_WorkspaceForm`: L42",
+      "`_WorkspaceFormState`: L58"
     ]
   },
   {
     "path": "mobile/claimlens_mobile/pubspec.yaml",
-    "lines": 29,
-    "sha256": "f139f66b81f4085b3dfabfa41fd51c964d097aac015e4a4f1b5defa7e22e1748",
+    "lines": 42,
+    "sha256": "0869b026be11cdcfd85aced49a8c69585c464a95710d409795180a70a2f98723",
     "symbols": []
   },
   {
     "path": "services/api/app/__init__.py",
-    "lines": 0,
-    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "lines": 1,
+    "sha256": "c44bf24d9ed34ffff601d45e6db44761a155ebb64144e2c903a36682a7bb319d",
     "symbols": []
   },
   {
     "path": "services/api/app/backups.py",
-    "lines": 157,
-    "sha256": "5aeae9fc5bf8040a01fd2f5374f5346936bd5c4615ce28261decc49adef28925",
+    "lines": 163,
+    "sha256": "63a157cd944d6969b049d6e484bb4bce507481a5a9ec4340fc051dc7aaa0452d",
     "symbols": [
-      "`derive`: L23\u2013L26",
-      "`create_backup`: L29\u2013L55",
-      "`open_backup`: L58\u2013L88",
-      "`main`: L91\u2013L153"
+      "`derive`: L26\u2013L29",
+      "`create_backup`: L33\u2013L59",
+      "`open_backup`: L63\u2013L93",
+      "`main`: L97\u2013L159"
     ]
   },
   {
     "path": "services/api/app/config.py",
-    "lines": 49,
-    "sha256": "22ca57d15c932c30d4b1ac0f189320d07d0bbdc38d34a5869910b87e27c64e7d",
+    "lines": 55,
+    "sha256": "73fff38c0683649188309f263ea90c0cf11cb2fa2615359e85568695170212e6",
     "symbols": [
-      "`Settings`: L15\u2013L40",
-      "`get_settings`: L44\u2013L45",
-      "`maintenance_mode`: L48\u2013L49",
-      "`cors_origins`: L37\u2013L40"
+      "`Settings`: L18\u2013L44",
+      "`get_settings`: L49\u2013L50",
+      "`maintenance_mode`: L54\u2013L55",
+      "`cors_origins`: L41\u2013L44"
     ]
   },
   {
     "path": "services/api/app/documents.py",
-    "lines": 175,
-    "sha256": "a2b985858da82c0b6b942bc2c4f6e1e21eaf6406ef2e4a61c9a058ac0ae8ee6b",
+    "lines": 191,
+    "sha256": "c5f8865792c36523433397b94f719036a7e9b00963d6c0fd565fbb2fdb6b2c7d",
     "symbols": [
-      "`LocalDocuments`: L26\u2013L154",
-      "`document_store`: L157\u2013L159",
-      "`download_document`: L163\u2013L175",
-      "`__init__`: L27\u2013L29",
-      "`file`: L31\u2013L42",
-      "`_metadata`: L44\u2013L49",
-      "`_cipher`: L51\u2013L65",
-      "`_key`: L67\u2013L77",
-      "`upload`: L79\u2013L94",
-      "`download`: L96\u2013L110",
-      "`delete`: L112\u2013L114",
-      "`_signature`: L116\u2013L119",
-      "`signed_url`: L121\u2013L135",
-      "`verify`: L137\u2013L154"
+      "`LocalDocuments`: L29\u2013L168",
+      "`document_store`: L172\u2013L174",
+      "`download_document`: L179\u2013L191",
+      "`__init__`: L31\u2013L33",
+      "`file`: L36\u2013L47",
+      "`_metadata`: L50\u2013L55",
+      "`_cipher`: L58\u2013L72",
+      "`_key`: L75\u2013L85",
+      "`upload`: L88\u2013L103",
+      "`download`: L106\u2013L120",
+      "`delete`: L123\u2013L125",
+      "`_signature`: L128\u2013L131",
+      "`signed_url`: L134\u2013L148",
+      "`verify`: L151\u2013L168"
     ]
   },
   {
     "path": "services/api/app/extraction.py",
-    "lines": 417,
-    "sha256": "b6e9d1d43ae827f66a7c08ba7e201156a69d2d41cdc3801ac1f4fdc75871d0f4",
+    "lines": 430,
+    "sha256": "e500ebf79bf7e53c8b907a7158daeda20ceaf02ef027677d4e84b52713d1cd89",
     "symbols": [
-      "`TextDocument`: L10\u2013L14",
-      "`ExtractedValue`: L18\u2013L25",
-      "`classify_document`: L162\u2013L166",
-      "`normalize_money`: L169\u2013L181",
-      "`detected_currency`: L184\u2013L198",
-      "`after_label`: L201\u2013L211",
-      "`patient_candidate`: L214\u2013L229",
-      "`provider_from_heading`: L232\u2013L269",
-      "`ranked_amount`: L272\u2013L303",
-      "`valid_service_date`: L306\u2013L324",
-      "`extract_fields`: L327\u2013L417"
+      "`TextDocument`: L13\u2013L17",
+      "`ExtractedValue`: L22\u2013L29",
+      "`classify_document`: L167\u2013L171",
+      "`normalize_money`: L175\u2013L187",
+      "`detected_currency`: L191\u2013L205",
+      "`after_label`: L209\u2013L219",
+      "`patient_candidate`: L223\u2013L238",
+      "`provider_from_heading`: L242\u2013L279",
+      "`ranked_amount`: L283\u2013L314",
+      "`valid_service_date`: L318\u2013L336",
+      "`extract_fields`: L340\u2013L430"
     ]
   },
   {
     "path": "services/api/app/firebase.py",
-    "lines": 504,
-    "sha256": "73741e2c82b336873fce95a6cd1893df1075e66cc34bb9d145a7e8093297898b",
+    "lines": 527,
+    "sha256": "bc3ac7d9f6eac819dff964ebeb968b69e13e9592e0bd09d0cf3f2151115ccdab",
     "symbols": [
-      "`firebase_app`: L22\u2013L31",
-      "`now`: L34\u2013L35",
-      "`can_access_claim`: L38\u2013L48",
-      "`FirebaseGateway`: L51\u2013L504",
-      "`__init__`: L52\u2013L56",
-      "`_user`: L58\u2013L61",
-      "`profile`: L63\u2013L67",
-      "`ensure_profile`: L69\u2013L91",
-      "`records`: L93\u2013L252",
-      "`upload`: L254\u2013L257",
-      "`download`: L259\u2013L260",
-      "`delete_objects`: L262\u2013L266",
-      "`signed_url`: L268\u2013L270",
-      "`acquire_processing`: L272\u2013L288",
-      "`reserve_draft_deletion`: L290\u2013L301",
-      "`confirm`: L303\u2013L504",
-      "`ensure`: L75\u2013L89",
-      "`run`: L112\u2013L250",
-      "`acquire`: L277\u2013L286",
-      "`reserve`: L294\u2013L300",
-      "`confirm`: L313\u2013L502"
+      "`firebase_app`: L25\u2013L34",
+      "`now`: L38\u2013L39",
+      "`can_access_claim`: L43\u2013L53",
+      "`FirebaseGateway`: L57\u2013L527",
+      "`__init__`: L59\u2013L63",
+      "`_user`: L66\u2013L69",
+      "`profile`: L72\u2013L76",
+      "`ensure_profile`: L79\u2013L102",
+      "`records`: L105\u2013L265",
+      "`upload`: L268\u2013L271",
+      "`download`: L274\u2013L275",
+      "`delete_objects`: L278\u2013L282",
+      "`signed_url`: L285\u2013L287",
+      "`acquire_processing`: L290\u2013L307",
+      "`reserve_draft_deletion`: L310\u2013L322",
+      "`confirm`: L325\u2013L527",
+      "`ensure`: L86\u2013L100",
+      "`run`: L125\u2013L263",
+      "`acquire`: L296\u2013L305",
+      "`reserve`: L315\u2013L321",
+      "`confirm`: L336\u2013L525"
     ]
   },
   {
     "path": "services/api/app/hardening.py",
-    "lines": 76,
-    "sha256": "ca9975cf5b44aa1936623e8c6cd830ce1aee8d8ae1997568963362574cb72a69",
+    "lines": 80,
+    "sha256": "4d283c10d386bd162e3071dff9f93f822179438e1bc492b3d4e83bc432d93f84",
     "symbols": [
-      "`consume`: L14\u2013L33",
-      "`security_defaults`: L36\u2013L76"
+      "`consume`: L17\u2013L36",
+      "`security_defaults`: L40\u2013L80"
     ]
   },
   {
     "path": "services/api/app/jobs.py",
-    "lines": 128,
-    "sha256": "cccfe07f870c254b019f392ff0da5222574c9aab34dceed6a5a94c300f63e925",
+    "lines": 136,
+    "sha256": "48c9641bdeff2135bb680800f463f3acfb11f1fbb0e1c7b9e8417896f7fbd2bb",
     "symbols": [
-      "`queue_record`: L15\u2013L23",
-      "`enqueue`: L26\u2013L30",
-      "`take_job`: L33\u2013L82",
-      "`heartbeat`: L85\u2013L90",
-      "`worker_loop`: L93\u2013L128",
-      "`acquire`: L44\u2013L77"
+      "`queue_record`: L18\u2013L26",
+      "`enqueue`: L30\u2013L34",
+      "`take_job`: L38\u2013L88",
+      "`heartbeat`: L92\u2013L97",
+      "`worker_loop`: L101\u2013L136",
+      "`acquire`: L50\u2013L83"
     ]
   },
   {
     "path": "services/api/app/main.py",
-    "lines": 99,
-    "sha256": "0bdf010c6a841ace1ac6ae970ae244cc161c8ad84d78645d72842b5b69904af7",
+    "lines": 105,
+    "sha256": "8ed593c971dc6a045bcf0b5cdb5260f476ad215dfd742bc97539609c26ce21d5",
     "symbols": [
-      "`lifespan`: L24\u2013L47",
-      "`validation_error`: L60\u2013L62",
-      "`root`: L85\u2013L90",
-      "`health_check`: L94\u2013L99"
+      "`lifespan`: L27\u2013L50",
+      "`validation_error`: L64\u2013L66",
+      "`root`: L90\u2013L95",
+      "`health_check`: L100\u2013L105"
     ]
   },
   {
     "path": "services/api/app/ocr.py",
-    "lines": 55,
-    "sha256": "bd38442ab916fe4dce74040c47bcb0e73a2451d967fd0a90568bd711b136dc78",
+    "lines": 59,
+    "sha256": "b0e89cf7d2b22d6c84b49d6342ab20f7f098e388d0b538a692169942a6e863c3",
     "symbols": [
-      "`_engine`: L13\u2013L25",
-      "`extract_image`: L28\u2013L55"
+      "`_engine`: L16\u2013L28",
+      "`extract_image`: L32\u2013L59"
     ]
   },
   {
     "path": "services/api/app/permissions.py",
-    "lines": 41,
-    "sha256": "c287ac90f515cad4216b062f89a7f6c7e63e3dcfc25576910186fbfe01bcb2f3",
+    "lines": 45,
+    "sha256": "95e6f4761afada375b53404e1ac0160955852e0b55bc2d3c8d1f4d9352a9a6e7",
     "symbols": [
-      "`permissions`: L29\u2013L34",
-      "`require`: L37\u2013L41"
+      "`permissions`: L32\u2013L37",
+      "`require`: L41\u2013L45"
     ]
   },
   {
     "path": "services/api/app/processing.py",
-    "lines": 304,
-    "sha256": "3fe17432c9e2f17d9821beac5ba452bbcb0277b116cf6db86085ed92d551d07d",
+    "lines": 314,
+    "sha256": "a9ac3e1b6a04e6cd45ed58796fb3725ad3d8897825f23c77e18d608a3010a62a",
     "symbols": [
-      "`_extract_docx`: L16\u2013L24",
-      "`_ocr_image`: L27\u2013L30",
-      "`_extract_pdf`: L33\u2013L54",
-      "`extract_document_text`: L57\u2013L67",
-      "`process_claim`: L70\u2013L304"
+      "`_extract_docx`: L19\u2013L27",
+      "`_ocr_image`: L31\u2013L34",
+      "`_extract_pdf`: L38\u2013L59",
+      "`extract_document_text`: L63\u2013L73",
+      "`process_claim`: L77\u2013L314"
     ]
   },
   {
     "path": "services/api/app/provision_staff.py",
-    "lines": 82,
-    "sha256": "cee696da81702797c238d0b1e111fcf4709dc7d9e801a08aaf92ef6769d2dd1d",
+    "lines": 86,
+    "sha256": "b872b38a850ad32cc679ba495d2fd7804c61f3f7aee925a20961e67844d67c4e",
     "symbols": [
-      "`main`: L15\u2013L78",
-      "`assign`: L43\u2013L59"
+      "`main`: L18\u2013L82",
+      "`assign`: L47\u2013L63"
     ]
   },
   {
     "path": "services/api/app/push.py",
-    "lines": 117,
-    "sha256": "d2dac537bf74e791202f8f668ac9bbeda45ed33ad3d432acdd6d3f0ff13eed28",
+    "lines": 124,
+    "sha256": "5654bc4f652340ed54d27dcddce9409274eeabdaed732c7c4328f73d12fbdfb4",
     "symbols": [
-      "`Device`: L18\u2013L19",
-      "`register`: L23\u2013L33",
-      "`unregister`: L37\u2013L48",
-      "`deliver_pending`: L51\u2013L105",
-      "`push_loop`: L108\u2013L117"
+      "`Device`: L21\u2013L22",
+      "`register`: L27\u2013L37",
+      "`unregister`: L42\u2013L53",
+      "`deliver_pending`: L57\u2013L111",
+      "`push_loop`: L115\u2013L124"
     ]
   },
   {
     "path": "services/api/app/routers/__init__.py",
-    "lines": 1,
-    "sha256": "82a6495cd582f6bce793605df2c6865f30dd470905a7eee445ab34807d277670",
+    "lines": 3,
+    "sha256": "07eac4ea6e6277999ce9b3084add48482c7396bfc3c4631d50bc37702ad27016",
     "symbols": []
   },
   {
     "path": "services/api/app/routers/auth.py",
-    "lines": 159,
-    "sha256": "8a1c673a254a405cf049514b75c34268a38488c9dd574f1317a4783dad8e2c13",
+    "lines": 169,
+    "sha256": "ab11d2b2a731fabad6f87ee2ea236d65fd9aa2f8de23e6a9220549957f48e2e5",
     "symbols": [
-      "`firebase_request`: L18\u2013L47",
-      "`session`: L50\u2013L67",
-      "`login`: L71\u2013L81",
-      "`refresh`: L85\u2013L92",
-      "`signup`: L96\u2013L125",
-      "`forgot_password`: L129\u2013L141",
-      "`logout`: L145\u2013L147",
-      "`send_verification`: L151\u2013L159"
+      "`firebase_request`: L21\u2013L50",
+      "`session`: L54\u2013L71",
+      "`login`: L76\u2013L86",
+      "`refresh`: L91\u2013L98",
+      "`signup`: L103\u2013L132",
+      "`forgot_password`: L137\u2013L149",
+      "`logout`: L154\u2013L156",
+      "`send_verification`: L161\u2013L169"
     ]
   },
   {
     "path": "services/api/app/routers/chat.py",
-    "lines": 359,
-    "sha256": "3c9d609eeb77431ebe957615b4411c965c1d99098fee91848bf2b021e8aa81cc",
+    "lines": 380,
+    "sha256": "cbcd863d2728cb10bbaa7271189c609e5a9d181ee3f7f79e7c52a3cde4c73e2e",
     "symbols": [
-      "`allowed`: L18\u2013L22",
-      "`membership`: L25\u2013L30",
-      "`visible`: L33\u2013L45",
-      "`NewConversation`: L48\u2013L56",
-      "`NewMessage`: L59\u2013L68",
-      "`ReadMessages`: L71\u2013L72",
-      "`thread_reference`: L75\u2013L78",
-      "`create_conversation`: L82\u2013L116",
-      "`conversations`: L120\u2013L164",
-      "`messages`: L168\u2013L218",
-      "`send_message`: L222\u2013L321",
-      "`mark_read`: L325\u2013L359",
-      "`clean`: L53\u2013L56",
-      "`clean`: L65\u2013L68",
-      "`create`: L97\u2013L114",
-      "`load`: L129\u2013L162",
-      "`load`: L182\u2013L216",
-      "`send`: L247\u2013L319",
-      "`read`: L336\u2013L357"
+      "`allowed`: L21\u2013L25",
+      "`membership`: L29\u2013L34",
+      "`visible`: L38\u2013L50",
+      "`NewConversation`: L54\u2013L63",
+      "`NewMessage`: L67\u2013L77",
+      "`ReadMessages`: L81\u2013L82",
+      "`thread_reference`: L86\u2013L89",
+      "`create_conversation`: L94\u2013L129",
+      "`conversations`: L134\u2013L179",
+      "`messages`: L184\u2013L235",
+      "`send_message`: L240\u2013L340",
+      "`mark_read`: L345\u2013L380",
+      "`clean`: L60\u2013L63",
+      "`clean`: L74\u2013L77",
+      "`create`: L110\u2013L127",
+      "`load`: L144\u2013L177",
+      "`load`: L199\u2013L233",
+      "`send`: L266\u2013L338",
+      "`read`: L357\u2013L378"
     ]
   },
   {
     "path": "services/api/app/routers/claim_tools.py",
-    "lines": 321,
-    "sha256": "459063e2381c9ab5d396956752d1c36ffffef099d615c1232a47bcee72349d87",
+    "lines": 339,
+    "sha256": "7373a96f6a4a70dd2dfef9a03a5316a3792cdd251016df7e27458446566db677",
     "symbols": [
-      "`ClaimInformation`: L21\u2013L25",
-      "`BusinessSettings`: L28\u2013L45",
-      "`business_settings`: L48\u2013L54",
-      "`settings`: L58\u2013L59",
-      "`edit_settings`: L63\u2013L84",
-      "`information`: L88\u2013L117",
-      "`Appeal`: L120\u2013L121",
-      "`appeal`: L125\u2013L181",
-      "`preview`: L185\u2013L253",
-      "`receipt`: L257\u2013L298",
-      "`receipt_preview`: L302\u2013L321",
-      "`save`: L103\u2013L114",
-      "`submit`: L139\u2013L178",
-      "`render`: L206\u2013L242",
-      "`create`: L265\u2013L288",
-      "`render`: L307\u2013L315"
+      "`ClaimInformation`: L24\u2013L28",
+      "`BusinessSettings`: L32\u2013L49",
+      "`business_settings`: L53\u2013L59",
+      "`settings`: L64\u2013L65",
+      "`edit_settings`: L70\u2013L91",
+      "`information`: L96\u2013L126",
+      "`Appeal`: L130\u2013L131",
+      "`appeal`: L136\u2013L193",
+      "`preview`: L198\u2013L267",
+      "`receipt`: L272\u2013L314",
+      "`receipt_preview`: L319\u2013L339",
+      "`save`: L112\u2013L123",
+      "`submit`: L151\u2013L190",
+      "`render`: L220\u2013L256",
+      "`create`: L281\u2013L304",
+      "`render`: L325\u2013L333"
     ]
   },
   {
     "path": "services/api/app/routers/claims.py",
-    "lines": 462,
-    "sha256": "61959e00788960e5430fcca8922b7b6200bda6a6b5fe0d23f5ba0d04b80a9e1a",
+    "lines": 475,
+    "sha256": "d8e6d81dda38b9b766bd988e908f3488b5e848ab8925dd9d2fb0ae30ebb2bee1",
     "symbols": [
-      "`summary`: L51\u2013L52",
-      "`valid_signature`: L55\u2013L76",
-      "`accessible_claim`: L79\u2013L87",
-      "`list_claims`: L91\u2013L132",
-      "`dashboard`: L136\u2013L167",
-      "`create_claim`: L171\u2013L292",
-      "`delete_draft`: L296\u2013L319",
-      "`get_claim`: L323\u2013L378",
-      "`process`: L382\u2013L418",
-      "`finish_processing`: L421\u2013L440",
-      "`confirm_claim`: L444\u2013L462"
+      "`summary`: L54\u2013L55",
+      "`valid_signature`: L59\u2013L80",
+      "`accessible_claim`: L84\u2013L92",
+      "`list_claims`: L97\u2013L138",
+      "`dashboard`: L143\u2013L174",
+      "`create_claim`: L179\u2013L300",
+      "`delete_draft`: L305\u2013L328",
+      "`get_claim`: L333\u2013L388",
+      "`process`: L393\u2013L429",
+      "`finish_processing`: L433\u2013L452",
+      "`confirm_claim`: L457\u2013L475"
     ]
   },
   {
     "path": "services/api/app/routers/profile.py",
-    "lines": 113,
-    "sha256": "e21e50b55b767fd08d383af25ccf373c58376367bb42b03b92cb976939cb430d",
+    "lines": 122,
+    "sha256": "a879032f396d664b1eb69c6e5f7ae8fe426cbd1de873a2f14324c32b917ee49c",
     "symbols": [
-      "`profile`: L17\u2013L18",
-      "`ProfileEdit`: L21\u2013L25",
-      "`edit_profile`: L29\u2013L47",
-      "`PasswordEdit`: L50\u2013L52",
-      "`UnlockRequest`: L55\u2013L56",
-      "`unlock`: L60\u2013L74",
-      "`change_password`: L78\u2013L113"
+      "`profile`: L20\u2013L21",
+      "`ProfileEdit`: L25\u2013L29",
+      "`edit_profile`: L34\u2013L52",
+      "`PasswordEdit`: L56\u2013L58",
+      "`UnlockRequest`: L62\u2013L63",
+      "`unlock`: L68\u2013L82",
+      "`change_password`: L87\u2013L122"
     ]
   },
   {
     "path": "services/api/app/routers/workspace.py",
-    "lines": 592,
-    "sha256": "59421ad5c8d440683db45575a4d5cd7d9f305be366131854c630872d7e5b19df",
+    "lines": 625,
+    "sha256": "fd602a046a886092d66f6602fe8450d2edfcdab7360e1dc7fe2cbcf4604fef21",
     "symbols": [
-      "`staff`: L34\u2013L36",
-      "`administrator`: L39\u2013L41",
-      "`officers`: L45\u2013L62",
-      "`claim_action`: L66\u2013L76",
-      "`information_response`: L80\u2013L225",
-      "`finish_information_processing`: L228\u2013L235",
-      "`notifications`: L239\u2013L253",
-      "`read_notice`: L257\u2013L270",
-      "`audit`: L274\u2013L302",
-      "`analytics`: L306\u2013L346",
-      "`UserCreate`: L349\u2013L362",
-      "`UserEdit`: L365\u2013L379",
-      "`users`: L383\u2013L395",
-      "`create_user`: L399\u2013L432",
-      "`account_event`: L435\u2013L446",
-      "`change_user`: L449\u2013L500",
-      "`edit_user`: L504\u2013L513",
-      "`delete_user`: L517\u2013L527",
-      "`user_reset`: L531\u2013L544",
-      "`AdminPassword`: L547\u2013L549",
-      "`set_user_password`: L553\u2013L592",
-      "`load`: L49\u2013L60",
-      "`load`: L244\u2013L251",
-      "`mark`: L262\u2013L267",
-      "`load`: L282\u2013L300",
-      "`valid_permissions`: L357\u2013L362",
-      "`valid_name`: L376\u2013L379",
-      "`change`: L453\u2013L498",
-      "`submit`: L138\u2013L199"
+      "`staff`: L37\u2013L39",
+      "`administrator`: L43\u2013L45",
+      "`officers`: L50\u2013L68",
+      "`claim_action`: L73\u2013L83",
+      "`information_response`: L88\u2013L234",
+      "`finish_information_processing`: L238\u2013L245",
+      "`notifications`: L250\u2013L265",
+      "`read_notice`: L270\u2013L284",
+      "`audit`: L289\u2013L318",
+      "`analytics`: L323\u2013L363",
+      "`UserCreate`: L367\u2013L381",
+      "`UserEdit`: L385\u2013L400",
+      "`users`: L405\u2013L417",
+      "`create_user`: L422\u2013L455",
+      "`account_event`: L459\u2013L470",
+      "`change_user`: L474\u2013L528",
+      "`edit_user`: L533\u2013L542",
+      "`delete_user`: L547\u2013L557",
+      "`user_reset`: L562\u2013L575",
+      "`AdminPassword`: L579\u2013L581",
+      "`set_user_password`: L586\u2013L625",
+      "`load`: L55\u2013L66",
+      "`load`: L256\u2013L263",
+      "`mark`: L276\u2013L281",
+      "`load`: L298\u2013L316",
+      "`valid_permissions`: L376\u2013L381",
+      "`valid_name`: L397\u2013L400",
+      "`change`: L479\u2013L526",
+      "`submit`: L147\u2013L208"
     ]
   },
   {
     "path": "services/api/app/schemas.py",
-    "lines": 154,
-    "sha256": "30238fcaf60f8994549a83aff518d20c2347023112cb3a0f6541f63e35f78b52",
+    "lines": 172,
+    "sha256": "a4eac6b1d4bf30d6eb118638a1a601650d5e8e18eebbe0c9f89816445cd1c7bd",
     "symbols": [
-      "`Profile`: L14\u2013L26",
-      "`LoginRequest`: L29\u2013L31",
-      "`RefreshRequest`: L34\u2013L35",
-      "`AuthSession`: L38\u2013L43",
-      "`ExtractedField`: L46\u2013L54",
-      "`ClaimDocument`: L57\u2013L76",
-      "`ClaimSummary`: L79\u2013L89",
-      "`ClaimDetails`: L92\u2013L98",
-      "`DocumentConfirmation`: L101\u2013L105",
-      "`FieldCorrection`: L108\u2013L110",
-      "`ConfirmClaimRequest`: L113\u2013L117",
-      "`ProcessResult`: L120\u2013L124",
-      "`DashboardSummary`: L127\u2013L136",
-      "`EmailRequest`: L139\u2013L142",
-      "`SignupRequest`: L145\u2013L154",
-      "`valid_name`: L151\u2013L154"
+      "`Profile`: L17\u2013L29",
+      "`LoginRequest`: L33\u2013L35",
+      "`RefreshRequest`: L39\u2013L40",
+      "`AuthSession`: L44\u2013L49",
+      "`ExtractedField`: L53\u2013L61",
+      "`ClaimDocument`: L65\u2013L84",
+      "`ClaimSummary`: L88\u2013L98",
+      "`ClaimDetails`: L102\u2013L108",
+      "`DocumentConfirmation`: L112\u2013L116",
+      "`FieldCorrection`: L120\u2013L122",
+      "`ConfirmClaimRequest`: L126\u2013L130",
+      "`ProcessResult`: L134\u2013L138",
+      "`DashboardSummary`: L142\u2013L151",
+      "`EmailRequest`: L155\u2013L158",
+      "`SignupRequest`: L162\u2013L172",
+      "`valid_name`: L169\u2013L172"
     ]
   },
   {
     "path": "services/api/app/security.py",
-    "lines": 65,
-    "sha256": "5d4bffbf70e9f2ae4afe412e54234788dbdfb6cc0515c8cb40f748e17a05e554",
+    "lines": 69,
+    "sha256": "5e177f45e818afa383abe04f30a24bd3e5f000671d8bb957fd937c4707b979a8",
     "symbols": [
-      "`CurrentUser`: L18\u2013L22",
-      "`get_current_user`: L25\u2013L65"
+      "`CurrentUser`: L21\u2013L25",
+      "`get_current_user`: L29\u2013L69"
     ]
   },
   {
     "path": "services/api/app/serve.py",
-    "lines": 26,
-    "sha256": "82c9814b4b996aa26725c3e60e4d23513154cd5c386743db67d0b53123ce92a9",
+    "lines": 29,
+    "sha256": "11307c222e58ca98ed2008c29ee9306dd8d02bee0b3bfebc810da3aed65fbb23",
     "symbols": [
-      "`main`: L12\u2013L22"
+      "`main`: L15\u2013L25"
     ]
   },
   {
     "path": "services/api/app/workflow.py",
-    "lines": 451,
-    "sha256": "c885f03abca87848505e687e7d7edd665706e1d1ca41e4b688a654016b19474a",
+    "lines": 467,
+    "sha256": "ce0d398254a93d18a8dd9f83ff4516f6933c0c79d6a39ae823a585dfa318232c",
     "symbols": [
-      "`WorkflowInput`: L22\u2013L54",
-      "`available_actions`: L57\u2013L88",
-      "`workflow_patch`: L91\u2013L187",
-      "`write_event`: L190\u2013L222",
-      "`apply_action`: L225\u2013L396",
-      "`workflow_details`: L399\u2013L451",
-      "`checked_documents`: L42\u2013L46",
-      "`checked_fields`: L50\u2013L54",
-      "`run`: L231\u2013L394",
-      "`load`: L400\u2013L449"
+      "`WorkflowInput`: L25\u2013L59",
+      "`available_actions`: L63\u2013L96",
+      "`workflow_patch`: L100\u2013L196",
+      "`write_event`: L200\u2013L232",
+      "`apply_action`: L236\u2013L410",
+      "`workflow_details`: L414\u2013L467",
+      "`checked_documents`: L46\u2013L50",
+      "`checked_fields`: L55\u2013L59",
+      "`run`: L243\u2013L408",
+      "`load`: L416\u2013L465"
     ]
   },
   {
     "path": "services/api/requirements.txt",
-    "lines": 15,
-    "sha256": "762318c3d6b661691f3d137f629e1381380a9a9189293dc370ef721b6cb682e0",
+    "lines": 25,
+    "sha256": "a12ea2b1f88f6c044e4a23b4858c75f2950c2db3c73efed6fcf81149786aeea1",
     "symbols": []
   }
 ]

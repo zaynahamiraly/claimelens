@@ -1,3 +1,5 @@
+# File purpose: Handles client sign-up, sign-in, token refresh, sign-out, and account emails through Firebase.
+
 import asyncio
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from firebase_admin import auth
@@ -15,6 +17,7 @@ from ..security import CurrentUser, get_current_user
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
 
+# Send an authentication request to Firebase and translate known errors into readable messages.
 async def firebase_request(request, action, payload, *, refresh=False):
     key = get_settings().firebase_api_key
     if not key:
@@ -47,6 +50,7 @@ async def firebase_request(request, action, payload, *, refresh=False):
     return response.json()
 
 
+# Check the Firebase account and return its tokens with the saved app profile.
 async def session(request, data):
     token = data.get("idToken") or data.get("id_token")
     uid = data.get("localId") or data.get("user_id")
@@ -67,6 +71,7 @@ async def session(request, data):
     )
 
 
+# Check the email and password with Firebase and return the user's session.
 @router.post("/login", response_model=AuthSession)
 async def login(payload: LoginRequest, request: Request):
     data = await firebase_request(
@@ -81,6 +86,7 @@ async def login(payload: LoginRequest, request: Request):
     return await session(request, data)
 
 
+# Exchange a refresh token for a new signed-in session.
 @router.post("/refresh", response_model=AuthSession)
 async def refresh(payload: RefreshRequest, request: Request):
     data = await firebase_request(
@@ -92,6 +98,7 @@ async def refresh(payload: RefreshRequest, request: Request):
     return await session(request, data)
 
 
+# Create a client account, save its profile, and request an email confirmation.
 @router.post("/signup")
 async def signup(payload: SignupRequest, request: Request):
     data = await firebase_request(
@@ -125,6 +132,7 @@ async def signup(payload: SignupRequest, request: Request):
     }
 
 
+# Request a reset email without revealing whether an account exists.
 @router.post("/forgot-password")
 async def forgot_password(payload: EmailRequest, request: Request):
     try:
@@ -141,12 +149,14 @@ async def forgot_password(payload: EmailRequest, request: Request):
     }
 
 
+# Revoke this user's refresh tokens so they cannot create new sessions.
 @router.post("/logout", status_code=204)
 async def logout(user: CurrentUser = Depends(get_current_user)):
     await asyncio.to_thread(auth.revoke_refresh_tokens, user.id, app=firebase_app())
     return Response(status_code=204)
 
 
+# Send an email confirmation unless this email is already verified.
 @router.post("/verification-email")
 async def send_verification(
     request: Request, user: CurrentUser = Depends(get_current_user)

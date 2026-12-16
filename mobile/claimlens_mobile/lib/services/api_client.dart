@@ -1,3 +1,5 @@
+// File purpose: Sends API requests, stores session tokens, refreshes expired tokens, and checks server addresses.
+
 import 'dart:async';
 
 import 'package:dio/dio.dart';
@@ -6,6 +8,7 @@ import 'package:flutter/foundation.dart';
 
 import '../config/api_config.dart';
 
+// Defines the api client used in this part of the app.
 class ApiClient {
   ApiClient()
       : dio = Dio(
@@ -29,8 +32,10 @@ class ApiClient {
   void Function()? onSessionExpired;
 
   bool get hasSession => _accessToken != null && _refreshToken != null;
+  // Request fresh tokens using the saved refresh token.
   Future<bool> refreshSession() => _refresh();
 
+  // Load the saved connection and session before using this service.
   Future<void> initialise() async {
     final savedServer = await _storage.read(key: 'server_url');
     final previousBuildServer = await _storage.read(key: 'build_server_url');
@@ -49,6 +54,7 @@ class ApiClient {
     _refreshToken = await _storage.read(key: 'refresh_token');
   }
 
+  // Keep the current session tokens in memory and encrypted device storage.
   Future<void> saveSession(String accessToken, String refreshToken) async {
     _accessToken = accessToken;
     _refreshToken = refreshToken;
@@ -58,6 +64,7 @@ class ApiClient {
     ]);
   }
 
+  // Remove session tokens from memory and encrypted device storage.
   Future<void> clearSession() async {
     _accessToken = null;
     _refreshToken = null;
@@ -67,6 +74,7 @@ class ApiClient {
     ]);
   }
 
+  // Add the saved access token to protected API requests.
   void _onRequest(RequestOptions options, RequestInterceptorHandler handler) {
     if (_accessToken != null) {
       options.headers['Authorization'] = 'Bearer $_accessToken';
@@ -74,6 +82,7 @@ class ApiClient {
     handler.next(options);
   }
 
+  // Refresh an expired session and retry the failed request only once.
   Future<void> _onError(
     DioException error,
     ErrorInterceptorHandler handler,
@@ -102,6 +111,7 @@ class ApiClient {
     }
   }
 
+  // Exchange the refresh token and clear the session only when the server rejects it.
   Future<bool> _refresh() async {
     try {
       final response = await Dio(BaseOptions(baseUrl: dio.options.baseUrl))
@@ -126,6 +136,7 @@ class ApiClient {
     }
   }
 
+  // Check the URL and server health before saving a different API connection.
   Future<void> configureServer(String value) async {
     final uri = Uri.tryParse(value.trim());
     if (uri == null ||
@@ -158,6 +169,7 @@ class ApiClient {
   }
 }
 
+// Convert connection and server failures into text the user can understand.
 String readableApiError(Object error) {
   if (error is DioException) {
     final data = error.response?.data;

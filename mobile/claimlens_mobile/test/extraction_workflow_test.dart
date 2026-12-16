@@ -1,3 +1,5 @@
+// File purpose: Checks document review, missing values, and the claim confirmation flow.
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

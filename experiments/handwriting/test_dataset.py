@@ -1,3 +1,5 @@
+# File purpose: Checks label verification, writer separation, and refusal to train from an insufficient dataset.
+
 import importlib.util
 from pathlib import Path
 import pytest

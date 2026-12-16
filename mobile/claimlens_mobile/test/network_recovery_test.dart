@@ -1,3 +1,5 @@
+// File purpose: Checks saved sessions and recovery from temporary connection failures.
+
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';

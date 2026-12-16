@@ -1,3 +1,5 @@
+// File purpose: Checks document previews, staff correction forms, and account unlock screens.
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

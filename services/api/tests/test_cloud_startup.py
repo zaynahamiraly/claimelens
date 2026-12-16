@@ -1,3 +1,5 @@
+# File purpose: Checks startup configuration, OCR preparation, and container-related settings.
+
 """Cloud startup must respect routing and protect the live database during migration."""
 
 import os

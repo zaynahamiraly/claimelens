@@ -1,3 +1,5 @@
+// File purpose: Shows account details and forms for profile, password, and preference changes.
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
@@ -5,8 +7,10 @@ import '../services/workspace_service.dart';
 import '../widgets/workspace_form.dart';
 import '../services/api_client.dart';
 
+// Defines the profile screen used in this part of the app.
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();

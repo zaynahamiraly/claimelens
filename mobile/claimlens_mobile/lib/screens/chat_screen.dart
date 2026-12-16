@@ -1,3 +1,5 @@
+// File purpose: Shows the conversation inbox and messages, and lets users send and read replies.
+
 import 'dart:async';
 import 'dart:math';
 import 'package:dio/dio.dart';
@@ -7,9 +9,11 @@ import '../providers/auth_provider.dart';
 import '../services/api_client.dart';
 import '../services/workspace_service.dart';
 
+// Check whether this user role can open support chat.
 bool canUseChat(String role) =>
     ['client', 'administrator', 'supervisor', 'claims_officer'].contains(role);
 
+// Turn a saved message time into a short display label.
 String chatTime(dynamic value) {
   final date = DateTime.tryParse(value?.toString() ?? '')?.toLocal();
   if (date == null) return '';
@@ -23,6 +27,7 @@ String chatTime(dynamic value) {
       : '${date.day}/${date.month}/${date.year} $time';
 }
 
+// Defines the chat inbox screen used in this part of the app.
 class ChatInboxScreen extends StatefulWidget {
   const ChatInboxScreen({super.key, this.active = true});
   final bool active;
@@ -30,12 +35,14 @@ class ChatInboxScreen extends StatefulWidget {
   State<ChatInboxScreen> createState() => _ChatInboxScreenState();
 }
 
+// Keeps the changing values and actions for this screen or widget.
 class _ChatInboxScreenState extends State<ChatInboxScreen>
     with WidgetsBindingObserver {
   final List<Map<String, dynamic>> rows = [];
   String? cursor, error;
   bool loading = false, ready = false, creating = false, resumed = true;
   Timer? timer;
+  // Prepare this screen once when it opens and start any initial loading or listeners.
   @override
   void initState() {
     super.initState();
@@ -50,18 +57,21 @@ class _ChatInboxScreenState extends State<ChatInboxScreen>
     });
   }
 
+  // Reload or update this view when its parent supplies different input.
   @override
   void didUpdateWidget(ChatInboxScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.active && !oldWidget.active) load();
   }
 
+  // React when the app enters or leaves the foreground.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     resumed = state == AppLifecycleState.resumed;
     if (resumed && widget.active) load();
   }
 
+  // Load the requested message or conversation page and update its read state.
   Future<void> load({bool more = false}) async {
     if (loading || !mounted || context.read<AuthProvider>().locked) return;
     setState(() => loading = true);
@@ -90,12 +100,14 @@ class _ChatInboxScreenState extends State<ChatInboxScreen>
     }
   }
 
+  // Open the selected support conversation.
   Future<void> open(Map<String, dynamic> row) async {
     await Navigator.push(context,
         MaterialPageRoute(builder: (_) => ChatThreadScreen(conversation: row)));
     if (mounted) await load();
   }
 
+  // Create or reopen the client support conversation.
   Future<void> start() async {
     if (creating) return;
     setState(() => creating = true);
@@ -111,6 +123,7 @@ class _ChatInboxScreenState extends State<ChatInboxScreen>
     }
   }
 
+  // Release controllers, timers, or listeners owned by this screen when it closes.
   @override
   void dispose() {
     timer?.cancel();
@@ -118,6 +131,7 @@ class _ChatInboxScreenState extends State<ChatInboxScreen>
     super.dispose();
   }
 
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) {
     final client = context.watch<AuthProvider>().user!.isClient;
@@ -215,6 +229,7 @@ class _ChatInboxScreenState extends State<ChatInboxScreen>
   }
 }
 
+// Defines the chat thread screen used in this part of the app.
 class ChatThreadScreen extends StatefulWidget {
   const ChatThreadScreen({super.key, required this.conversation});
   final Map<String, dynamic> conversation;
@@ -222,6 +237,7 @@ class ChatThreadScreen extends StatefulWidget {
   State<ChatThreadScreen> createState() => _ChatThreadScreenState();
 }
 
+// Keeps the changing values and actions for this screen or widget.
 class _ChatThreadScreenState extends State<ChatThreadScreen>
     with WidgetsBindingObserver {
   final input = TextEditingController();
@@ -239,6 +255,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen>
   CancelToken? sendCancel;
   String get path => '/chat/conversations/${widget.conversation['id']}';
 
+  // Prepare this screen once when it opens and start any initial loading or listeners.
   @override
   void initState() {
     super.initState();
@@ -249,12 +266,14 @@ class _ChatThreadScreenState extends State<ChatThreadScreen>
     });
   }
 
+  // React when the app enters or leaves the foreground.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     resumed = state == AppLifecycleState.resumed;
     if (resumed) load();
   }
 
+  // Combine new and existing messages without keeping duplicate message IDs.
   void merge(Iterable<Map<String, dynamic>> incoming) {
     final map = {for (final row in messages) row['id']: row};
     for (final row in incoming) {
@@ -267,6 +286,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen>
         .sort((a, b) => (a['sequence'] as num).compareTo(b['sequence'] as num));
   }
 
+  // Scroll to the latest messages after the screen has finished drawing.
   void bottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && scroll.hasClients && scroll.position.extentAfter > 1) {
@@ -275,6 +295,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen>
     });
   }
 
+  // Load the requested message or conversation page and update its read state.
   Future<void> load({bool previous = false}) async {
     if (loading || !mounted || context.read<AuthProvider>().locked) return;
     final first = initial;
@@ -348,6 +369,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen>
     }
   }
 
+  // Submit the typed message and keep a readable error if it cannot be sent.
   Future<void> send() async {
     final text = input.text.trim();
     if (sending || text.isEmpty) return;
@@ -391,6 +413,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen>
     }
   }
 
+  // Release controllers, timers, or listeners owned by this screen when it closes.
   @override
   void dispose() {
     timer?.cancel();
@@ -401,6 +424,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen>
     super.dispose();
   }
 
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().user!;

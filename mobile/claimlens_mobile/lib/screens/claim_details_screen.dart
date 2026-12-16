@@ -1,3 +1,5 @@
+// File purpose: Shows a claim's documents, progress, history, and actions allowed for this user.
+
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -16,6 +18,7 @@ import 'staff_review_screen.dart';
 import 'information_response_screen.dart';
 import 'document_preview_screen.dart';
 
+// Defines the claim details screen used in this part of the app.
 class ClaimDetailsScreen extends StatefulWidget {
   const ClaimDetailsScreen({
     super.key,
@@ -28,12 +31,14 @@ class ClaimDetailsScreen extends StatefulWidget {
   State<ClaimDetailsScreen> createState() => _ClaimDetailsScreenState();
 }
 
+// Keeps the changing values and actions for this screen or widget.
 class _ClaimDetailsScreenState extends State<ClaimDetailsScreen> {
   ClaimDetails? claim;
   String? error;
   bool loading = true;
   Timer? refreshTimer;
 
+  // Open a form for the claim's editable member, policy, and treatment details.
   Future<void> editInformation() async {
     final current = claim!;
     final saved =
@@ -61,6 +66,7 @@ class _ClaimDetailsScreenState extends State<ClaimDetailsScreen> {
     if (saved == true && mounted) await _load();
   }
 
+  // Ask for an appeal reason and send it for this eligible rejected claim.
   Future<void> appeal() async {
     final saved = await workspaceForm(context,
         title: 'Request a reconsideration',
@@ -77,6 +83,7 @@ class _ClaimDetailsScreenState extends State<ClaimDetailsScreen> {
     if (saved == true && mounted) await _load();
   }
 
+  // Ask for confirmation before requesting deletion of this draft.
   Future<void> deleteDraft() async {
     final yes = await showDialog<bool>(
         context: context,
@@ -106,12 +113,14 @@ class _ClaimDetailsScreenState extends State<ClaimDetailsScreen> {
     }
   }
 
+  // Release controllers, timers, or listeners owned by this screen when it closes.
   @override
   void dispose() {
     refreshTimer?.cancel();
     super.dispose();
   }
 
+  // Collect any required values and send the selected claim workflow action.
   Future<void> _action(String action) async {
     final current = claim!;
     if (action == 'correct') {
@@ -202,12 +211,14 @@ class _ClaimDetailsScreenState extends State<ClaimDetailsScreen> {
     }
   }
 
+  // Prepare this screen once when it opens and start any initial loading or listeners.
   @override
   void initState() {
     super.initState();
     _load();
   }
 
+  // Reload this claim and its latest document and workflow information.
   Future<void> _load() async {
     setState(() {
       loading = true;
@@ -228,6 +239,7 @@ class _ClaimDetailsScreenState extends State<ClaimDetailsScreen> {
     }
   }
 
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) {
     final isClient = context.watch<AuthProvider>().user?.isClient ?? false;
@@ -612,9 +624,11 @@ class _ClaimDetailsScreenState extends State<ClaimDetailsScreen> {
   }
 }
 
+// Defines the progress timeline used in this part of the app.
 class _ProgressTimeline extends StatelessWidget {
   const _ProgressTimeline({required this.status});
   final String status;
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) {
     final stage = switch (status) {
@@ -669,11 +683,13 @@ class _ProgressTimeline extends StatelessWidget {
   }
 }
 
+// Defines the value used in this part of the app.
 class _Value extends StatelessWidget {
   const _Value({required this.label, required this.value, this.last = false});
   final String label;
   final String value;
   final bool last;
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(vertical: 10),
@@ -700,10 +716,12 @@ class _Value extends StatelessWidget {
       );
 }
 
+// Defines the document card used in this part of the app.
 class _DocumentCard extends StatelessWidget {
   const _DocumentCard({required this.document, required this.reference});
   final ClaimDocument document;
   final String reference;
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) => Card(
         margin: const EdgeInsets.only(bottom: 10),

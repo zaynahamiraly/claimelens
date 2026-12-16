@@ -1,3 +1,5 @@
+# File purpose: Limits repeated requests and adds security headers and maintenance checks.
+
 """Request limits and safe response defaults for the single-instance pilot API."""
 
 import asyncio
@@ -11,6 +13,7 @@ from fastapi.responses import JSONResponse
 from .config import get_settings, maintenance_mode
 
 
+# Count requests in a time window and refuse requests above the limit.
 def consume(key, limit, seconds):
     path = Path(get_settings().document_storage_path) / "request-limits.sqlite3"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -33,6 +36,7 @@ def consume(key, limit, seconds):
     return 0
 
 
+# Apply request limits, maintenance checks, and response security headers.
 async def security_defaults(request: Request, call_next):
     route = request.url.path
     request_id = uuid.uuid4().hex

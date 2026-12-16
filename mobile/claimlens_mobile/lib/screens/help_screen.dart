@@ -1,3 +1,5 @@
+// File purpose: Shows the configured claim requirements, privacy notice, and support information.
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
@@ -5,8 +7,10 @@ import '../services/workspace_service.dart';
 import '../widgets/workspace_form.dart';
 import 'workspace_screens.dart';
 
+// Defines the help screen used in this part of the app.
 class HelpScreen extends StatelessWidget {
   const HelpScreen({super.key});
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) => WorkspaceData(
       title: 'Help & requirements',

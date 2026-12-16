@@ -1,3 +1,5 @@
+# File purpose: Checks the service identity and API health response.
+
 from fastapi.testclient import TestClient
 
 from app.main import APP_NAME, APP_VERSION, app

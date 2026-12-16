@@ -1,3 +1,5 @@
+# File purpose: Configures the Dart analyzer and code style checks.
+
 include: package:flutter_lints/flutter.yaml
 
 linter:

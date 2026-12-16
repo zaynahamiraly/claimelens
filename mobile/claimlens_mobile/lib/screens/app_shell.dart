@@ -1,3 +1,5 @@
+// File purpose: Holds the main navigation tabs and refreshes the unread chat count.
+
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../widgets/claimlens_logo.dart';
@@ -13,17 +15,20 @@ import '../services/push_service.dart';
 import 'claim_details_screen.dart';
 import 'chat_screen.dart';
 
+// Defines the app shell used in this part of the app.
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
   @override
   State<AppShell> createState() => _AppShellState();
 }
 
+// Keeps the changing values and actions for this screen or widget.
 class _AppShellState extends State<AppShell> {
   int index = 0, unread = 0;
   Timer? timer;
   PushService? push;
   final Map<int, Widget> pages = {};
+  // Prepare this screen once when it opens and start any initial loading or listeners.
   @override
   void initState() {
     super.initState();
@@ -40,6 +45,7 @@ class _AppShellState extends State<AppShell> {
     timer = Timer.periodic(const Duration(seconds: 30), (_) => refreshBadge());
   }
 
+  // Reload the unread conversation count shown on the chat tab.
   Future<void> refreshBadge() async {
     try {
       final result =
@@ -51,6 +57,7 @@ class _AppShellState extends State<AppShell> {
     } catch (_) {/* The notifications page provides errors and retry. */}
   }
 
+  // Release controllers, timers, or listeners owned by this screen when it closes.
   @override
   void dispose() {
     timer?.cancel();
@@ -58,6 +65,7 @@ class _AppShellState extends State<AppShell> {
     super.dispose();
   }
 
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().user!;

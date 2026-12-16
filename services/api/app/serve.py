@@ -1,3 +1,5 @@
+# File purpose: Loads OCR before starting the API server so uploads can be processed when it is ready.
+
 """Start the mobile API after PaddleOCR models are ready."""
 
 import argparse
@@ -9,6 +11,7 @@ import uvicorn
 from .ocr import _engine
 
 
+# Warm up OCR models and then start the API on the requested address and port.
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host", default="127.0.0.1")

@@ -1,3 +1,5 @@
+// File purpose: Checks validation and saving of development API addresses.
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:claimlens/config/api_config.dart';

@@ -1,6 +1,10 @@
+// File purpose: Defines claims, documents, OCR readings, totals, and the values sent for review.
+
+// Read a numeric API value safely whether it arrives as text or a number.
 double? _number(dynamic value) =>
     value == null ? null : double.tryParse(value.toString());
 
+// Defines the claim summary used in this part of the app.
 class ClaimSummary {
   const ClaimSummary({
     required this.id,
@@ -40,6 +44,7 @@ class ClaimSummary {
       );
 }
 
+// Defines the extracted field used in this part of the app.
 class ExtractedField {
   const ExtractedField({
     required this.id,
@@ -67,6 +72,7 @@ class ExtractedField {
       );
 }
 
+// Defines the claim document used in this part of the app.
 class ClaimDocument {
   const ClaimDocument({
     required this.id,
@@ -134,6 +140,7 @@ class ClaimDocument {
       );
 }
 
+// Defines the claim details used in this part of the app.
 class ClaimDetails extends ClaimSummary {
   const ClaimDetails({
     required super.id,
@@ -190,6 +197,7 @@ class ClaimDetails extends ClaimSummary {
   }
 }
 
+// Defines the dashboard data used in this part of the app.
 class DashboardData {
   const DashboardData({
     required this.total,
@@ -230,6 +238,7 @@ class DashboardData {
       );
 }
 
+// Defines the document confirmation used in this part of the app.
 class DocumentConfirmation {
   DocumentConfirmation({
     required this.document,
@@ -243,6 +252,7 @@ class DocumentConfirmation {
   String currency;
   bool amountReported = false;
 
+  // Turn the reviewed values into the field names expected by the API.
   Map<String, dynamic> toJson() => {
         'id': document.id,
         'include': include,
@@ -251,6 +261,7 @@ class DocumentConfirmation {
       };
 }
 
+// Defines the field correction used in this part of the app.
 class FieldCorrection {
   const FieldCorrection({
     required this.id,
@@ -260,5 +271,6 @@ class FieldCorrection {
   final String id;
   final String label;
   final String value;
+  // Turn the reviewed values into the field names expected by the API.
   Map<String, dynamic> toJson() => {'id': id, 'value': value};
 }

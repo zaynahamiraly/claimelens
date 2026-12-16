@@ -1,3 +1,5 @@
+# File purpose: Exercises interrupted upload and retry behaviour with configured integration data.
+
 """Abort a real HTTPS multipart transfer, then retry without orphan/duplicate claims."""
 
 import os

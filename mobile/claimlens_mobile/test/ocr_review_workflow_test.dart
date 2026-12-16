@@ -1,3 +1,5 @@
+// File purpose: Checks conflicting names, OCR review hints, source comparison, and required review values.
+
 import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';

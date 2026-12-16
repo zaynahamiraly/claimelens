@@ -1,9 +1,12 @@
+// File purpose: Lets a client answer a staff request and attach more documents.
+
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../services/api_client.dart';
 import '../services/workspace_service.dart';
 
+// Defines the information response screen used in this part of the app.
 class InformationResponseScreen extends StatefulWidget {
   const InformationResponseScreen(
       {super.key, required this.reference, required this.request});
@@ -14,17 +17,20 @@ class InformationResponseScreen extends StatefulWidget {
       _InformationResponseScreenState();
 }
 
+// Keeps the changing values and actions for this screen or widget.
 class _InformationResponseScreenState extends State<InformationResponseScreen> {
   final response = TextEditingController();
   final List<PlatformFile> files = [];
   bool busy = false;
   String? error;
+  // Release controllers, timers, or listeners owned by this screen when it closes.
   @override
   void dispose() {
     response.dispose();
     super.dispose();
   }
 
+  // Let the client select additional documents for the information reply.
   Future<void> attach() async {
     try {
       final result = await FilePicker.platform.pickFiles(
@@ -42,6 +48,7 @@ class _InformationResponseScreenState extends State<InformationResponseScreen> {
     }
   }
 
+  // Send the typed answer and selected documents for the staff information request.
   Future<void> submit() async {
     final api = workspaceApi(context);
     if (response.text.trim().isEmpty && files.isEmpty) {
@@ -90,6 +97,7 @@ class _InformationResponseScreenState extends State<InformationResponseScreen> {
     }
   }
 
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) => Scaffold(
       appBar: AppBar(title: const Text('Provide information')),

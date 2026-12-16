@@ -1,3 +1,5 @@
+// File purpose: Checks conversation access, inbox rendering, and message interactions in the mobile UI.
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

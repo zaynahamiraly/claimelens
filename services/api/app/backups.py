@@ -1,3 +1,5 @@
+# File purpose: Creates encrypted backups and provides commands to inspect or restore saved data.
+
 """Operator-only encrypted backup and restore of Firestore application data/files.
 
 Passwords are entered interactively; they are never command-line arguments.
@@ -20,12 +22,14 @@ COLLECTIONS = ['profiles', 'claims', 'claim_documents', 'claim_extracted_fields'
 MAGIC = b'CLB1'
 
 
+# Turn the backup passphrase and salt into an encryption key.
 def derive(password, salt):
     if len(password) < 12:
         raise ValueError('Use a backup passphrase of at least 12 characters.')
     return PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt, iterations=600_000).derive(password.encode())
 
 
+# Package the database records and stored documents into an encrypted backup file.
 def create_backup(root, records, project, output, password):
     root, output = Path(root), Path(output)
     salt, nonce = secrets.token_bytes(16), secrets.token_bytes(12)
@@ -55,6 +59,7 @@ def create_backup(root, records, project, output, password):
             target.write(encryptor.tag)
 
 
+# Check and decrypt a backup into temporary storage before reading its contents.
 def open_backup(path, password):
     temporary = tempfile.TemporaryFile()
     try:
@@ -88,6 +93,7 @@ def open_backup(path, password):
         raise
 
 
+# Run the requested backup command using the supplied file paths and passphrase.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=['create', 'verify', 'restore'])

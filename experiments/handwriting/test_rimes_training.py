@@ -1,3 +1,5 @@
+# File purpose: Checks that public samples retain their original images, text labels, and train/test partitions.
+
 import importlib.util
 from io import BytesIO
 from pathlib import Path

@@ -1,3 +1,5 @@
+// File purpose: Shows claims with search and status filters.
+
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -7,6 +9,7 @@ import '../services/api_client.dart';
 import '../services/workspace_service.dart';
 import '../widgets/claim_card.dart';
 
+// Defines the history screen used in this part of the app.
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key, this.reviewOnly = false, this.initialStatus});
   final bool reviewOnly;
@@ -15,6 +18,7 @@ class HistoryScreen extends StatefulWidget {
   State<HistoryScreen> createState() => _HistoryScreenState();
 }
 
+// Keeps the changing values and actions for this screen or widget.
 class _HistoryScreenState extends State<HistoryScreen> {
   final search = TextEditingController();
   late String? status = widget.initialStatus;
@@ -24,12 +28,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
   bool busy = true;
   String? error;
   int generation = 0;
+  // Prepare this screen once when it opens and start any initial loading or listeners.
   @override
   void initState() {
     super.initState();
     _load();
   }
 
+  // Reload claims using the entered search text and selected status.
   Future<void> _load() async {
     final current = ++generation;
     setState(() {
@@ -60,6 +66,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     }
   }
 
+  // Release controllers, timers, or listeners owned by this screen when it closes.
   @override
   void dispose() {
     debounce?.cancel();
@@ -67,6 +74,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     super.dispose();
   }
 
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) {
     final client = context.watch<AuthProvider>().user!.isClient;

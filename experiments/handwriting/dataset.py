@@ -1,3 +1,5 @@
+# File purpose: Checks private handwriting labels and separates samples by writer for training and evaluation.
+
 """Audit private labelled line manifests and prepare leakage-safe splits."""
 import argparse
 from collections import Counter, defaultdict
@@ -8,6 +10,7 @@ from pathlib import Path
 FIELDS = {"patient_name", "date", "total"}
 
 
+# Check that the labelled handwriting samples meet the dataset rules.
 def audit(rows, base):
     from PIL import Image, ImageOps
     seen = set()
@@ -53,6 +56,7 @@ def audit(rows, base):
                 unreviewed_labels=sum(not row.get("label_verified", False) for row in rows))
 
 
+# Keep samples from the same writer together when splitting the dataset.
 def split_rows(rows, minimum_groups=10):
     groups = sorted({row["writer_group"] for row in rows},
                     key=lambda group: hashlib.sha256(("claimlens-v1:" + group).encode()).hexdigest())
@@ -71,6 +75,7 @@ def split_rows(rows, minimum_groups=10):
     return result
 
 
+# Checks private handwriting labels and separates samples by writer for training and evaluation.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", type=Path)

@@ -1,3 +1,5 @@
+# File purpose: Finds possible total lines and compares amount readings; this is an experiment, not the live OCR pipeline.
+
 """Experimental, geometry-based total-line localization; no production hooks."""
 import re
 import math
@@ -6,6 +8,7 @@ ANCHOR = re.compile(r"^\s*(?:(?:grand|sum)\s+)?total\b", re.I)
 EXCLUDED = re.compile(r"\b(?:cholesterol|protein|bilirubin|tax|vat|subtotal)\b", re.I)
 
 
+# Check and clip a proposed image rectangle to the page dimensions.
 def bounds(polygon, width, height):
     if not polygon or len(polygon) != 4:
         return None
@@ -20,6 +23,7 @@ def bounds(polygon, width, height):
     return (x0,y0,x1,y1) if x0 < x1 and y0 < y1 else None
 
 
+# Find OCR lines near supported total labels and propose image crop regions.
 def locate(records, width, height):
     candidates = []
     boxes = [(row,bounds(row.get("polygon"),width,height)) for row in records]
@@ -43,6 +47,7 @@ def locate(records, width, height):
     return candidates[:3]
 
 
+# Accept a readable amount without inventing replacement digits.
 def numeric_proposal(text):
     """Strict numeric proposal only; never infer a currency or fix S/O digits."""
     from score_report import field_value
@@ -50,6 +55,7 @@ def numeric_proposal(text):
     return field_value("total",match[1] if match else text)
 
 
+# Narrow a total-line region to the likely amount on its right side.
 def value_box(image):
     """Separate label/value at a large blank gap, without reading an answer."""
     import cv2
@@ -79,6 +85,7 @@ def value_box(image):
     return [max(0,end-4),0,width,height]
 
 
+# Keep uncertain or conflicting amount readings for review instead of treating them as confirmed.
 def decide_readings(readings):
     """Separate uncorroborated readings from agreement; neither is approval."""
     from score_report import field_value

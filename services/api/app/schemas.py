@@ -1,3 +1,5 @@
+# File purpose: Defines the fields and validation rules accepted or returned by the API.
+
 from __future__ import annotations
 
 from datetime import datetime
@@ -11,6 +13,7 @@ from pydantic import BaseModel, Field, field_validator
 Role = Literal["client", "claims_officer", "supervisor", "administrator", "finance"]
 
 
+# Profile fields returned for a signed-in client or staff member.
 class Profile(BaseModel):
     id: str
     display_name: str
@@ -26,15 +29,18 @@ class Profile(BaseModel):
     verification_required: bool = False
 
 
+# The email and password accepted by sign-in.
 class LoginRequest(BaseModel):
     email: str = Field(min_length=3)
     password: str = Field(min_length=1)
 
 
+# The refresh token used to request a new session.
 class RefreshRequest(BaseModel):
     refresh_token: str = Field(min_length=1)
 
 
+# The tokens, expiry, and user profile returned after successful authentication.
 class AuthSession(BaseModel):
     access_token: str
     refresh_token: str
@@ -43,6 +49,7 @@ class AuthSession(BaseModel):
     user: Profile
 
 
+# One proposed OCR field with its value, reading score, and source.
 class ExtractedField(BaseModel):
     id: str | None = None
     document_id: str | None = None
@@ -54,6 +61,7 @@ class ExtractedField(BaseModel):
     page_number: int = 1
 
 
+# One uploaded document and its extraction and amount review information.
 class ClaimDocument(BaseModel):
     id: str
     original_name: str
@@ -76,6 +84,7 @@ class ClaimDocument(BaseModel):
     fields: list[ExtractedField] = Field(default_factory=list)
 
 
+# The short claim information used in lists and cards.
 class ClaimSummary(BaseModel):
     id: str
     reference: str
@@ -89,6 +98,7 @@ class ClaimSummary(BaseModel):
     assigned_to: str | None = None
 
 
+# A full claim response including documents, fields, and workflow information.
 class ClaimDetails(ClaimSummary):
     information: dict[str, Any] = Field(default_factory=dict)
     documents: list[ClaimDocument] = Field(default_factory=list)
@@ -98,6 +108,7 @@ class ClaimDetails(ClaimSummary):
     workflow: dict[str, Any] = Field(default_factory=dict)
 
 
+# The client's choice to include a document and its checked amount and currency.
 class DocumentConfirmation(BaseModel):
     id: str
     include: bool
@@ -105,11 +116,13 @@ class DocumentConfirmation(BaseModel):
     currency: str | None = None
 
 
+# The identity of an OCR field and the replacement value entered by a reviewer.
 class FieldCorrection(BaseModel):
     id: UUID
     value: str = Field(min_length=1, max_length=500)
 
 
+# Names, document choices, and corrected fields submitted for confirmation.
 class ConfirmClaimRequest(BaseModel):
     patient_name: str = Field(min_length=2, max_length=200)
     provider_name: str = Field(min_length=2, max_length=200)
@@ -117,6 +130,7 @@ class ConfirmClaimRequest(BaseModel):
     fields: list[FieldCorrection] = Field(default_factory=list)
 
 
+# The claim status and result returned after document processing.
 class ProcessResult(BaseModel):
     claim_reference: str
     status: str
@@ -124,6 +138,7 @@ class ProcessResult(BaseModel):
     extracted_field_count: int
 
 
+# Claim counts and recent claims returned for the dashboard.
 class DashboardSummary(BaseModel):
     action_required_claims: list[ClaimSummary] = Field(default_factory=list)
     unassigned: int = 0
@@ -136,16 +151,19 @@ class DashboardSummary(BaseModel):
     recent_claims: list[ClaimSummary]
 
 
+# An email address accepted for an account email request.
 class EmailRequest(BaseModel):
     email: str = Field(
         min_length=3, max_length=254, pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$"
     )
 
 
+# The name, email, and password accepted for a new client account.
 class SignupRequest(EmailRequest):
     display_name: str = Field(min_length=2, max_length=120)
     password: str = Field(min_length=12, max_length=128)
 
+    # Reject a blank or too-short name before saving the request.
     @field_validator("display_name")
     @classmethod
     def valid_name(cls, value):

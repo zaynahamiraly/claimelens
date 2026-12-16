@@ -1,3 +1,5 @@
+// File purpose: Calls the claim endpoints for lists, uploads, details, OCR processing, and confirmation.
+
 import 'package:dio/dio.dart';
 import 'package:http_parser/http_parser.dart';
 
@@ -5,10 +7,12 @@ import '../models/claim.dart';
 import '../models/selected_document.dart';
 import 'api_client.dart';
 
+// Defines the claim service used in this part of the app.
 class ClaimService {
   const ClaimService(this.client);
   final ApiClient client;
 
+  // Read the dashboard response and turn it into app data.
   Future<DashboardData> dashboard() async {
     final response = await client.dio.get<Map<String, dynamic>>(
       '/claims/dashboard',
@@ -16,6 +20,7 @@ class ClaimService {
     return DashboardData.fromJson(response.data!);
   }
 
+  // Load the claim list using optional search and status filters.
   Future<List<ClaimSummary>> list({String? search, String? status}) async {
     final response = await client.dio.get<List<dynamic>>(
       '/claims',
@@ -29,6 +34,7 @@ class ClaimService {
         .toList();
   }
 
+  // Upload the selected files and claim information as a new draft.
   Future<ClaimDetails> create(List<SelectedDocument> documents,
       {String? requestKey, void Function(int, int)? onSendProgress}) async {
     final data = FormData();
@@ -54,6 +60,7 @@ class ClaimService {
     return ClaimDetails.fromJson(response.data!);
   }
 
+  // Load the selected claim and its document and workflow information.
   Future<ClaimDetails> details(String reference) async {
     final response = await client.dio.get<Map<String, dynamic>>(
       '/claims/$reference',
@@ -61,11 +68,13 @@ class ClaimService {
     return ClaimDetails.fromJson(response.data!);
   }
 
+  // Ask the API to queue OCR for this claim.
   Future<void> process(String reference) async {
     await client.dio.post<Map<String, dynamic>>('/claims/$reference/process',
         queryParameters: {'background': true});
   }
 
+  // Send the reviewed names, document amounts, and field corrections to the API.
   Future<String> confirm(
     String reference,
     String patient,

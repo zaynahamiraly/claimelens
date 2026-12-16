@@ -1,3 +1,5 @@
+# File purpose: Checks Firebase sign-in errors, refresh responses, and account status handling.
+
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 from unittest.mock import Mock

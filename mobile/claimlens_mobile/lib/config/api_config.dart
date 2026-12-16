@@ -1,3 +1,6 @@
+// File purpose: Reads the API server address supplied when the app is built.
+
+// Defines the api config used in this part of the app.
 class ApiConfig {
   const ApiConfig._();
 

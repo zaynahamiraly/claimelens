@@ -1,3 +1,5 @@
+# File purpose: Enforces claim stages, role rights, staff corrections, decisions, payments, and audit records.
+
 """Role-aware claim workflow shared by the API and its regression tests."""
 
 import asyncio
@@ -19,6 +21,7 @@ MANAGEMENT = {"supervisor", "administrator"}
 REVIEWABLE = {"REVIEW_REQUIRED", "INFORMATION_RECEIVED"}
 
 
+# Values accepted for a staff action, such as a correction, decision, or payment.
 class WorkflowInput(BaseModel):
     assignee: str | None = None
     notes: str = Field(default="", max_length=2000)
@@ -37,6 +40,7 @@ class WorkflowInput(BaseModel):
     payment_reference: str = Field(default="", max_length=120)
     payment_method: str = Field(default="", max_length=60)
 
+    # Validate each submitted document choice before accepting the workflow request.
     @field_validator("documents", mode="before")
     @classmethod
     def checked_documents(cls, values):
@@ -45,6 +49,7 @@ class WorkflowInput(BaseModel):
             for value in values
         ]
 
+    # Validate each corrected OCR field before accepting the workflow request.
     @field_validator("fields", mode="before")
     @classmethod
     def checked_fields(cls, values):
@@ -54,7 +59,9 @@ class WorkflowInput(BaseModel):
         ]
 
 
+# List the actions allowed by this user's rights and the claim's current stage.
 def available_actions(user, claim):
+    # A role alone is not enough: the current claim stage must allow the action too.
     role = user.profile.role
     status = claim["status"]
     result = []
@@ -80,6 +87,7 @@ def available_actions(user, claim):
         and status == "VERIFIED"
         and claim.get("verified_by") != user.id
     ):
+        # The person approving or rejecting must be different from the verifier.
         result += ["approve", "reject"]
     if "payments.record" in rights and status == "APPROVED":
         result.append("payment-pending")
@@ -88,6 +96,7 @@ def available_actions(user, claim):
     return result
 
 
+# Check an action's rules and prepare the claim changes and audit event name.
 def workflow_patch(user, claim, action, payload):
     if action not in available_actions(user, claim):
         raise HTTPException(
@@ -187,6 +196,7 @@ def workflow_patch(user, claim, action, payload):
     return patch, event
 
 
+# Save the audit event and create update notices for the relevant users.
 def write_event(db, transaction, claim, actor, event, metadata=None, watchers=()):
     ref = db.collection("audit_events").document()
     transaction.set(
@@ -222,11 +232,13 @@ def write_event(db, transaction, claim, actor, event, metadata=None, watchers=()
         )
 
 
+# Recheck the claim inside a transaction before saving the staff action and its audit history.
 async def apply_action(gateway, claim_id, action, payload):
     user = gateway._user()
     db = gateway.db
     ref = db.collection("claims").document(claim_id)
 
+    # Read the current claim, validate the requested action, and save its related changes together.
     @firestore.transactional
     def run(transaction):
         snapshot = ref.get(transaction=transaction)
@@ -271,6 +283,7 @@ async def apply_action(gateway, claim_id, action, payload):
                 .stream(transaction=transaction)
             )
             if payload.documents:
+                # Review every file once, so no document is silently omitted or repeated.
                 by_id = {d.id: d for d in docs}
                 if len(payload.documents) != len(by_id) or {
                     d.get("id") for d in payload.documents
@@ -299,6 +312,7 @@ async def apply_action(gateway, claim_id, action, payload):
                         total += amount
                         currencies.add(currency)
                 if total <= 0 or len(currencies) != 1:
+                    # Do not add different currencies together as if they were the same money.
                     raise HTTPException(
                         422, "Include payable documents in one currency."
                     )
@@ -396,7 +410,9 @@ async def apply_action(gateway, claim_id, action, payload):
     return await asyncio.to_thread(run, db.transaction())
 
 
+# Load the claim's allowed actions and related workflow history for the details screen.
 async def workflow_details(gateway, claim):
+    # Read the related information requests and workflow records for the claim.
     def load():
         rows = [
             s.to_dict()

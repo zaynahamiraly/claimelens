@@ -1,3 +1,5 @@
+# File purpose: Exercises administrator account tasks and staff permissions with integration test accounts.
+
 """Opt-in disposable-account checks. No emails or real account changes."""
 
 import os

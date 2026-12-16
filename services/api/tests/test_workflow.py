@@ -1,3 +1,5 @@
+# File purpose: Checks permitted claim transitions, review corrections, amounts, and decision rules.
+
 from types import SimpleNamespace
 from datetime import date, timedelta
 from decimal import Decimal

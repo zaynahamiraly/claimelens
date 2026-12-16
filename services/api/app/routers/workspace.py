@@ -1,3 +1,5 @@
+# File purpose: Handles staff claim actions, information requests, notifications, reports, and administrator account tasks.
+
 import asyncio
 from collections import Counter, defaultdict
 from datetime import date
@@ -31,21 +33,25 @@ from .claims import accessible_claim, valid_signature, ALLOWED_MIME_TYPES
 router = APIRouter(tags=["workspace"])
 
 
+# Require an allowed staff role for this workspace operation.
 def staff(user):
     if user.profile.role not in STAFF:
         raise HTTPException(403, "Staff permission required.")
 
 
+# Require administrator access before changing managed accounts or settings.
 def administrator(user):
     if user.profile.role != "administrator":
         raise HTTPException(403, "Administrator permission required.")
 
 
+# List active claims officers who can receive assignments.
 @router.get("/workspace/officers")
 async def officers(request: Request, user: CurrentUser = Depends(get_current_user)):
     staff(user)
     store = FirebaseGateway(request)
 
+    # Read the workspace records after applying this endpoint's access filters.
     def load():
         rows = [
             s.to_dict()
@@ -62,6 +68,7 @@ async def officers(request: Request, user: CurrentUser = Depends(get_current_use
     return await asyncio.to_thread(load)
 
 
+# Check staff access and send the requested action through the shared claim workflow.
 @router.post("/claims/{reference}/actions/{action}")
 async def claim_action(
     reference: str,
@@ -76,6 +83,7 @@ async def claim_action(
     return {"status": updated["status"], "message": "Claim updated successfully."}
 
 
+# Validate the client's reply and any additional files for an open information request.
 @router.post("/claims/{reference}/information/{request_id}/respond")
 async def information_response(
     reference: str,
@@ -134,6 +142,7 @@ async def information_response(
             request_id
         )
 
+        # Save the information reply and claim state together in the database transaction.
         @firestore.transactional
         def submit(transaction):
             current = ref.get(transaction=transaction).to_dict()
@@ -225,6 +234,7 @@ async def information_response(
             await store.delete_objects(uploaded)
 
 
+# Process additional documents and return the reply to staff for review.
 async def finish_information_processing(store, claim, actor):
     from .claims import finish_processing
 
@@ -235,12 +245,14 @@ async def finish_information_processing(store, claim, actor):
         pass
 
 
+# List update notices addressed to the signed-in user.
 @router.get("/notifications")
 async def notifications(
     request: Request, user: CurrentUser = Depends(get_current_user)
 ):
     store = FirebaseGateway(request)
 
+    # Read the workspace records after applying this endpoint's access filters.
     def load():
         rows = [
             s.to_dict()
@@ -253,12 +265,14 @@ async def notifications(
     return await asyncio.to_thread(load)
 
 
+# Mark this user's notice as read.
 @router.post("/notifications/{identifier}/read")
 async def read_notice(
     identifier: str, request: Request, user: CurrentUser = Depends(get_current_user)
 ):
     store = FirebaseGateway(request)
 
+    # Mark the selected notice as read only if it belongs to this user.
     def mark():
         ref = store.db.collection("notifications").document(identifier)
         snapshot = ref.get()
@@ -270,6 +284,7 @@ async def read_notice(
     return {"message": "Notification marked as read."}
 
 
+# Return permitted audit entries using the requested workspace filters.
 @router.get("/workspace/audit")
 async def audit(
     request: Request, search: str = "", user: CurrentUser = Depends(get_current_user)
@@ -279,6 +294,7 @@ async def audit(
     claims = await store.records("GET", "claims")
     allowed = {c["id"]: c["reference"] for c in claims}
 
+    # Read the workspace records after applying this endpoint's access filters.
     def load():
         rows = []
         for snapshot in store.db.collection("audit_events").stream():
@@ -302,6 +318,7 @@ async def audit(
     return await asyncio.to_thread(load)
 
 
+# Summarize claim and payment activity for authorized staff.
 @router.get("/workspace/analytics")
 async def analytics(
     request: Request,
@@ -346,12 +363,14 @@ async def analytics(
     }
 
 
+# Account details and role choices an administrator may use when creating a user.
 class UserCreate(SignupRequest):
     role: Literal[
         "client", "claims_officer", "supervisor", "administrator", "finance"
     ] = "client"
     permissions: list[str] = Field(default_factory=list, max_length=7)
 
+    # Reject permission names that this account form is not allowed to assign.
     @field_validator("permissions")
     @classmethod
     def valid_permissions(cls, values):
@@ -362,6 +381,7 @@ class UserCreate(SignupRequest):
         return sorted(set(values))
 
 
+# Account details and permission changes an administrator may edit.
 class UserEdit(BaseModel):
     display_name: str = Field(min_length=2, max_length=120)
     role: Literal["client", "claims_officer", "supervisor", "administrator", "finance"]
@@ -371,6 +391,7 @@ class UserEdit(BaseModel):
     )
     status: Literal["active", "inactive"]
 
+    # Reject a blank or too-short name before saving the request.
     @field_validator("display_name")
     @classmethod
     def valid_name(cls, value):
@@ -379,6 +400,7 @@ class UserEdit(BaseModel):
         return value.strip()
 
 
+# List accounts for an authorized administrator.
 @router.get("/users")
 async def users(request: Request, user: CurrentUser = Depends(get_current_user)):
     administrator(user)
@@ -395,6 +417,7 @@ async def users(request: Request, user: CurrentUser = Depends(get_current_user))
     )
 
 
+# Create a managed Firebase account and save its assigned role and temporary-password state.
 @router.post("/users", status_code=201)
 async def create_user(
     payload: UserCreate, request: Request, user: CurrentUser = Depends(get_current_user)
@@ -432,6 +455,7 @@ async def create_user(
     return record
 
 
+# Record which administrator changed which account and what action was taken.
 async def account_event(store, actor, event, target):
     ref = store.db.collection("audit_events").document()
     await asyncio.to_thread(
@@ -446,9 +470,11 @@ async def account_event(store, actor, event, target):
     )
 
 
+# Apply permitted account changes while protecting important administrator access rules.
 async def change_user(store, user, uid, payload, delete=False):
     ref = store.db.collection("profiles").document(uid)
 
+    # Recheck protected account rules and save the profile changes together.
     @firestore.transactional
     def change(transaction):
         snapshot = ref.get(transaction=transaction)
@@ -458,6 +484,7 @@ async def change_user(store, user, uid, payload, delete=False):
         if uid == user.id and (
             delete or payload.role != "administrator" or payload.status != "active"
         ):
+            # Keep the administrator from removing their own access by mistake.
             raise HTTPException(
                 422,
                 "You cannot disable, delete, or demote your own administrator account.",
@@ -475,6 +502,7 @@ async def change_user(store, user, uid, payload, delete=False):
             )
             and sum(a.to_dict().get("status") == "active" for a in admins) <= 1
         ):
+            # Someone must retain administrator access after this change.
             raise HTTPException(422, "At least one active administrator must remain.")
         update = (
             {"status": "inactive", "deleted": True} if delete else payload.model_dump()
@@ -500,6 +528,7 @@ async def change_user(store, user, uid, payload, delete=False):
     await asyncio.to_thread(change, store.db.transaction())
 
 
+# Validate an administrator's account edits and apply them to the selected user.
 @router.put("/users/{uid}")
 async def edit_user(
     uid: str,
@@ -513,6 +542,7 @@ async def edit_user(
     return {"message": "User access updated."}
 
 
+# Delete the selected managed account after checking administrator safeguards.
 @router.delete("/users/{uid}")
 async def delete_user(
     uid: str, request: Request, user: CurrentUser = Depends(get_current_user)
@@ -527,6 +557,7 @@ async def delete_user(
     return {"message": "Login account deleted. Claim and audit records are retained."}
 
 
+# Ask Firebase to email a password reset link for the managed user.
 @router.post("/users/{uid}/password-reset")
 async def user_reset(
     uid: str, request: Request, user: CurrentUser = Depends(get_current_user)
@@ -544,11 +575,13 @@ async def user_reset(
     }
 
 
+# The replacement password an administrator may set for a managed account.
 class AdminPassword(BaseModel):
     new_password: str = Field(min_length=12, max_length=128)
     admin_password: str = Field(min_length=1, max_length=128)
 
 
+# Set an administrator-chosen password and require the user to replace it.
 @router.post("/users/{uid}/password")
 async def set_user_password(
     uid: str,

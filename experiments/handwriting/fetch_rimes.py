@@ -1,3 +1,5 @@
+# File purpose: Downloads the public RIMES archive and checks its expected file hash.
+
 """Fetch the official non-commercial research dataset outside the repository."""
 import argparse
 import hashlib
@@ -9,6 +11,7 @@ import zipfile
 RECORD = "https://zenodo.org/api/records/10805048"
 
 
+# Downloads the public RIMES archive and checks its expected file hash.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination", type=Path)

@@ -1,3 +1,5 @@
+// File purpose: Shows sign-in, password recovery, sign-up, and the development connection setting.
+
 import 'package:flutter/material.dart';
 import '../widgets/claimlens_logo.dart';
 import 'package:flutter/foundation.dart';
@@ -8,18 +10,21 @@ import 'password_recovery_screen.dart';
 import 'signup_screen.dart';
 import '../widgets/workspace_form.dart';
 
+// Defines the login screen used in this part of the app.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
+// Keeps the changing values and actions for this screen or widget.
 class _LoginScreenState extends State<LoginScreen> {
   final email = TextEditingController();
   final password = TextEditingController();
   final formKey = GlobalKey<FormState>();
   bool hidden = true;
 
+  // Open client registration and show any returned confirmation message.
   Future<void> openSignup() async {
     context.read<AuthProvider>().clearError();
     final registeredEmail = await Navigator.push<String>(
@@ -31,6 +36,7 @@ class _LoginScreenState extends State<LoginScreen> {
     password.clear();
   }
 
+  // Release controllers, timers, or listeners owned by this screen when it closes.
   @override
   void dispose() {
     email.dispose();
@@ -38,6 +44,7 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  // Build the visible layout from the current values and connect its user actions.
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
