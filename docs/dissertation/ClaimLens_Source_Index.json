@@ -242,8 +242,8 @@
   },
   {
     "path": "mobile/claimlens_mobile/lib/screens/new_claim_screen.dart",
-    "lines": 408,
-    "sha256": "34910d07751496b0c8ed056b510eddd896b8a06032163f72311aa0804004a9e9",
+    "lines": 407,
+    "sha256": "b5253c0028d830517cf6952f7002c4dca969044e64864528fb7a4e2c80bbbdc1",
     "symbols": [
       "`NewClaimScreen`: L23",
       "`_NewClaimScreenState`: L30"
@@ -332,8 +332,8 @@
   },
   {
     "path": "mobile/claimlens_mobile/lib/services/api_client.dart",
-    "lines": 194,
-    "sha256": "f74c558f60cc83e9aaa56d70ab3601c4779016455c19ba27db2c43abdbce9a81",
+    "lines": 201,
+    "sha256": "b5f793586cd2b208e7baa26c42acf7306b64aa7a0e3603dd254755e842da0be2",
     "symbols": [
       "`ApiClient`: L12"
     ]
@@ -348,10 +348,10 @@
   },
   {
     "path": "mobile/claimlens_mobile/lib/services/claim_service.dart",
-    "lines": 96,
-    "sha256": "e6ebecb6e390b1f3cdafc02420de54f7fd4a0b213a1d88ace9e56ec78b48e4e6",
+    "lines": 117,
+    "sha256": "1a9279e636ce127784813248e872633e2f58b4cdc32ee1d96ea896a724ae9286",
     "symbols": [
-      "`ClaimService`: L11"
+      "`ClaimService`: L13"
     ]
   },
   {
@@ -679,20 +679,20 @@
   },
   {
     "path": "services/api/app/routers/claims.py",
-    "lines": 445,
-    "sha256": "9a38ae13c6c47f9c4c78670145896a5d8747cb88b46a665e9e8b06affc039d8b",
+    "lines": 463,
+    "sha256": "b51b2f7535f65c5aebac43fb93c7154109cfc54cbb7011b117ac12b5f20f2c24",
     "symbols": [
-      "`summary`: L54\u2013L55",
-      "`valid_signature`: L59\u2013L80",
-      "`accessible_claim`: L84\u2013L92",
-      "`list_claims`: L97\u2013L138",
-      "`dashboard`: L143\u2013L174",
-      "`create_claim`: L179\u2013L270",
-      "`delete_draft`: L275\u2013L298",
-      "`get_claim`: L303\u2013L358",
-      "`process`: L363\u2013L399",
-      "`finish_processing`: L403\u2013L422",
-      "`confirm_claim`: L427\u2013L445"
+      "`summary`: L55\u2013L56",
+      "`valid_signature`: L60\u2013L81",
+      "`accessible_claim`: L85\u2013L93",
+      "`list_claims`: L98\u2013L139",
+      "`dashboard`: L144\u2013L175",
+      "`create_claim`: L180\u2013L288",
+      "`delete_draft`: L293\u2013L316",
+      "`get_claim`: L321\u2013L376",
+      "`process`: L381\u2013L417",
+      "`finish_processing`: L421\u2013L440",
+      "`confirm_claim`: L445\u2013L463"
     ]
   },
   {

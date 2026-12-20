@@ -1,6 +1,7 @@
 // File purpose: Collects claim details and files from the camera, photo library, or file picker.
 
 import 'dart:math';
+import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -12,10 +13,9 @@ import '../services/api_client.dart';
 import 'processing_screen.dart';
 import 'claim_details_screen.dart';
 import 'help_screen.dart';
-import '../services/workspace_service.dart';
 
 // File transfer and server saving are different tasks; only transfer has a percentage.
-enum _UploadStage { preparing, sending, savingDocuments, savingDetails }
+enum _UploadStage { preparing, sending, savingDocuments }
 
 enum _DocumentSource { camera, gallery, files }
 
@@ -39,12 +39,14 @@ class _NewClaimScreenState extends State<NewClaimScreen> {
   double? progress;
   _UploadStage uploadStage = _UploadStage.preparing;
   String? draftReference;
+  CancelToken? _uploadCancel;
   final requestKey =
       List.generate(32, (_) => Random.secure().nextInt(16).toRadixString(16))
           .join();
   // Release controllers, timers, or listeners owned by this screen when it closes.
   @override
   void dispose() {
+    _uploadCancel?.cancel('Upload screen closed.');
     member.dispose();
     policy.dispose();
     description.dispose();
@@ -169,17 +171,23 @@ class _NewClaimScreenState extends State<NewClaimScreen> {
       busy = true;
       error = null;
       progress = null;
-      uploadStage = draftReference == null
-          ? _UploadStage.preparing
-          : _UploadStage.savingDetails;
+      uploadStage = _UploadStage.preparing;
     });
+    _uploadCancel = CancelToken();
     try {
       final service = context.read<ClaimsProvider>().service;
-      final api = workspaceApi(context);
       if (draftReference == null) {
         // Keep the draft reference so a later retry can reuse this upload.
-        final claim = await service.create(documents, requestKey: requestKey,
-            onSendProgress: (sent, total) {
+        final claim = await service.create(documents,
+            requestKey: requestKey,
+            cancelToken: _uploadCancel,
+            information: {
+              'member_number': member.text.trim(),
+              'policy_number': policy.text.trim(),
+              'description': description.text.trim(),
+              'treatment_date':
+                  treatmentDate?.toIso8601String().substring(0, 10),
+            }, onSendProgress: (sent, total) {
           if (mounted) {
             setState(() {
               // Sending all bytes does not mean the server has finished saving.
@@ -192,14 +200,6 @@ class _NewClaimScreenState extends State<NewClaimScreen> {
         });
         draftReference = claim.reference;
       }
-      if (!mounted) return;
-      setState(() => uploadStage = _UploadStage.savingDetails);
-      await api.put<dynamic>('/claims/$draftReference/information', data: {
-        'member_number': member.text.trim(),
-        'policy_number': policy.text.trim(),
-        'description': description.text.trim(),
-        'treatment_date': treatmentDate?.toIso8601String().substring(0, 10)
-      });
       if (!mounted) return;
       // Continue to OCR, or show the saved draft when extraction was not requested.
       Navigator.pushReplacement(
@@ -240,8 +240,7 @@ class _NewClaimScreenState extends State<NewClaimScreen> {
                         ? 'Uploading documents...'
                         : 'Uploading documents ${(progress! * 100).floor()}%',
                     _UploadStage.savingDocuments =>
-                      'Files sent. Saving your draft...',
-                    _UploadStage.savingDetails => 'Saving claim details...',
+                      'Finishing upload...',
                   },
                   textAlign: TextAlign.center),
               const SizedBox(height: 12),

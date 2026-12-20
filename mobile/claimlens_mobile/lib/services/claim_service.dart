@@ -1,5 +1,7 @@
 // File purpose: Calls the claim endpoints for lists, uploads, details, OCR processing, and confirmation.
 
+import 'dart:async';
+import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:http_parser/http_parser.dart';
 
@@ -11,6 +13,7 @@ import 'api_client.dart';
 class ClaimService {
   const ClaimService(this.client);
   final ApiClient client;
+  static const uploadDeadline = Duration(seconds: 45);
 
   // Read the dashboard response and turn it into app data.
   Future<DashboardData> dashboard() async {
@@ -36,8 +39,15 @@ class ClaimService {
 
   // Upload the selected files and claim information as a new draft.
   Future<ClaimDetails> create(List<SelectedDocument> documents,
-      {String? requestKey, void Function(int, int)? onSendProgress}) async {
+      {String? requestKey,
+      Map<String, dynamic>? information,
+      CancelToken? cancelToken,
+      void Function(int, int)? onSendProgress}) async {
     final data = FormData();
+    // Save the claim details with its files instead of making a second API request.
+    if (information != null) {
+      data.fields.add(MapEntry('information', jsonEncode(information)));
+    }
     for (final document in documents) {
       data.files.add(
         MapEntry(
@@ -50,13 +60,24 @@ class ClaimService {
         ),
       );
     }
-    final response = await client.dio.post<Map<String, dynamic>>(
+    final cancel = cancelToken ?? CancelToken();
+    final response = await client.dio
+        .post<Map<String, dynamic>>(
       '/claims',
       data: data,
       options: Options(
+          sendTimeout: uploadDeadline,
+          receiveTimeout: uploadDeadline,
           headers: {if (requestKey != null) 'Idempotency-Key': requestKey}),
+      cancelToken: cancel,
       onSendProgress: onSendProgress,
-    );
+    )
+        .timeout(uploadDeadline, onTimeout: () {
+      // Stop the network request too; a timeout must not silently retry in the background.
+      cancel.cancel('Upload confirmation deadline reached.');
+      throw TimeoutException(
+          'The upload was not confirmed within 45 seconds. Your draft may already be saved. Check Claims, or retry here safely.');
+    });
     return ClaimDetails.fromJson(response.data!);
   }
 

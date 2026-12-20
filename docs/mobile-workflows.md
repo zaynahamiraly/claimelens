@@ -79,21 +79,31 @@ has been enabled by these screens.
 
 ## Verification
 
-The upload screen separates preparing files, sending bytes, saving documents, and
-saving claim details. A percentage is shown only while bytes are being sent; once
-the transfer ends, saving uses an indeterminate indicator until the server replies.
+The upload screen separates preparing files, sending bytes, and finishing the
+upload. A percentage is shown only while bytes are passed to the connection; once
+those bytes are buffered, an indeterminate indicator remains until the server replies.
+Files and validated claim details now travel in one multipart request, removing
+the extra information-saving request from the normal upload path. Invalid details
+are rejected before records or files are created. Older clients may still use the
+separate draft information endpoint.
 The API writes document records, upload audit events, and the upload-complete flag
 in one checked Firestore transaction. OCR runs as a separate step afterward.
+The mobile upload has a 45-second overall confirmation deadline, including session
+refresh and retry time. On expiry it cancels the network request and offers a clear
+retry message instead of waiting indefinitely. A timeout is not success: the server
+may already have saved the draft, so the screen keeps its request key to reuse that
+draft safely on retry. Closing the upload screen also cancels the active request.
 The upload regression tests cover a delayed server reply, resetting progress on
 retry, document ownership, stale claim states, audit IDs, and cleanup after failure.
-On 20 December 2026, the suites passed 54 Flutter tests and 141 API tests, with eight
+On 20 December 2026, the suites passed 55 Flutter tests and 147 API tests, with eight
 API integration tests skipped. These checks do not measure live upload latency.
 
 Separate controlled checks used generated 2.2 MB JPEGs and disposable accounts.
 Backend uploads completed in roughly 1.6-2.6 seconds. An Android HTTP upload over
-the existing Wi-Fi did not complete within the test limit. The same phone's USB
-test sent its bytes in about 0.08 seconds and received a successful saved-draft
-response in about two seconds. This diagnoses the tested wireless path; it is not
+the existing Wi-Fi did not complete within the test limit. After combining files
+and claim details, the same phone's USB test sent its bytes in about 0.14 seconds
+and received a successful saved-draft response in about 2.3 seconds. This diagnoses
+the tested wireless path; it is not
 a guarantee for other file sizes or networks. Test drafts, files, and accounts were
 removed, and no test claim was submitted for staff review.
 

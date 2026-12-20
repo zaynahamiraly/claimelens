@@ -946,7 +946,7 @@ cryptography==50.0.2
 
 | `mobile/claimlens_mobile/lib/screens/login_screen.dart` | 187 |
 
-| `mobile/claimlens_mobile/lib/screens/new_claim_screen.dart` | 408 |
+| `mobile/claimlens_mobile/lib/screens/new_claim_screen.dart` | 407 |
 
 | `mobile/claimlens_mobile/lib/screens/password_recovery_screen.dart` | 125 |
 
@@ -964,11 +964,11 @@ cryptography==50.0.2
 
 | `mobile/claimlens_mobile/lib/screens/workspace_screens.dart` | 645 |
 
-| `mobile/claimlens_mobile/lib/services/api_client.dart` | 194 |
+| `mobile/claimlens_mobile/lib/services/api_client.dart` | 201 |
 
 | `mobile/claimlens_mobile/lib/services/auth_service.dart` | 39 |
 
-| `mobile/claimlens_mobile/lib/services/claim_service.dart` | 96 |
+| `mobile/claimlens_mobile/lib/services/claim_service.dart` | 117 |
 
 | `mobile/claimlens_mobile/lib/services/push_service.dart` | 68 |
 
@@ -1024,7 +1024,7 @@ cryptography==50.0.2
 
 | `services/api/app/routers/claim_tools.py` | 339 |
 
-| `services/api/app/routers/claims.py` | 445 |
+| `services/api/app/routers/claims.py` | 463 |
 
 | `services/api/app/routers/profile.py` | 122 |
 

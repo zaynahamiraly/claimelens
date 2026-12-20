@@ -144,8 +144,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
-  testWidgets(
-      'completed transfer shows an indeterminate save, then claim details',
+  testWidgets('files and claim details are saved by the same upload request',
       (tester) async {
     final adapter = await _startUpload(tester, extraDetails: true);
     adapter.uploadOptions!.onSendProgress!(5, 10);
@@ -160,7 +159,7 @@ void main() {
 
     adapter.uploadOptions!.onSendProgress!(10, 10);
     await tester.pump();
-    expect(find.text('Files sent. Saving your draft...'), findsOneWidget);
+    expect(find.text('Finishing upload...'), findsOneWidget);
     expect(find.textContaining('100%'), findsNothing);
     expect(
         tester
@@ -182,14 +181,14 @@ void main() {
           Headers.contentTypeHeader: ['application/json']
         }));
     await pumpRequests(tester);
-    expect(find.text('Saving claim details...'), findsOneWidget);
-    expect(adapter.detailsOptions!.data['member_number'], 'MEMBER-42');
+    final body = adapter.uploadOptions!.data as FormData;
     expect(
-        tester
-            .widget<LinearProgressIndicator>(
-                find.byType(LinearProgressIndicator))
-            .value,
-        isNull);
+        jsonDecode(body.fields
+            .singleWhere((field) => field.key == 'information')
+            .value)['member_number'],
+        'MEMBER-42');
+    expect(adapter.detailsOptions!.method, 'GET');
+    expect(find.text('Reading your documents'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -213,6 +212,29 @@ void main() {
                 find.byType(LinearProgressIndicator))
             .value,
         isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+      'a stalled upload is cancelled at 45 seconds and a retry keeps its request key',
+      (tester) async {
+    final adapter = await _startUpload(tester);
+    final firstRequest = adapter.uploadOptions!;
+    final requestKey = firstRequest.headers['Idempotency-Key'];
+    firstRequest.onSendProgress!(99, 100);
+    await tester.pump(const Duration(seconds: 44));
+    expect(find.text('Uploading documents 99%'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    await pumpRequests(tester);
+    expect(firstRequest.cancelToken!.isCancelled, isTrue);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(
+        find.textContaining('not confirmed within 45 seconds'), findsOneWidget);
+    adapter.upload = Completer<ResponseBody>();
+    await tester.tap(find.text('Continue'));
+    await pumpRequests(tester);
+    expect(adapter.uploads, 2);
+    expect(adapter.uploadOptions!.headers['Idempotency-Key'], requestKey);
     await tester.pumpWidget(const SizedBox());
   });
 }

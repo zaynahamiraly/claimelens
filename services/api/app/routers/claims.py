@@ -10,7 +10,7 @@ import hashlib
 from collections import Counter
 from io import BytesIO
 from pathlib import Path
-from typing import Any
+from typing import Any, Annotated
 from typing import Literal
 
 from fastapi import (
@@ -23,6 +23,7 @@ from fastapi import (
     Request,
     UploadFile,
     Header,
+    Form,
 )
 
 from ..processing import process_claim
@@ -181,9 +182,21 @@ async def create_claim(
     files: list[UploadFile] = File(...),
     idempotency_key: str | None = Header(default=None, min_length=16, max_length=100),
     user: CurrentUser = Depends(get_current_user),
+    information: Annotated[str | None, Form()] = None,
 ) -> ClaimDetails:
+    from datetime import date
+    from pydantic import ValidationError
+    from .claim_tools import ClaimInformation, information as save_information
+
     gateway = FirebaseGateway(request)
     settings = gateway.settings
+    # Check optional claim details before creating any records or saving files.
+    try:
+        details = ClaimInformation.model_validate_json(information) if information is not None else ClaimInformation()
+    except ValidationError:
+        raise HTTPException(422, "Check the member, policy, date and notes fields.")
+    if details.treatment_date and details.treatment_date > date.today():
+        raise HTTPException(422, "The treatment date cannot be in the future.")
     if not files or len(files) > settings.max_claim_documents:
         raise HTTPException(
             status_code=422,
@@ -221,6 +234,7 @@ async def create_claim(
             "status": "UPLOADED",
             "request_key": idempotency_key,
             "upload_complete": False,
+            "information": details.model_dump(mode="json"),
         },
     )
     claim = rows[0]
@@ -230,6 +244,9 @@ async def create_claim(
                 409,
                 "This upload is already being saved. Check your drafts before trying again.",
             )
+        # Keep retry edits without creating another claim or uploading the files again.
+        if information is not None and claim.get("information") != details.model_dump(mode="json"):
+            await save_information(claim["reference"], details, request, user)
         return await get_claim(claim["reference"], request, user)
     documents: list[dict[str, Any]] = []
     uploaded_paths: list[str] = []
@@ -267,6 +284,7 @@ async def create_claim(
         **summary(claim).model_dump(),
         documents=[ClaimDocument(**document, fields=[]) for document in documents],
         audit_events=[],
+        information=claim.get("information") or {},
     )
 
 

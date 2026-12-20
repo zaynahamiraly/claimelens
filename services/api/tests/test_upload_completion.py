@@ -88,3 +88,56 @@ def test_route_removes_uploaded_files_if_grouped_save_fails(monkeypatch):
     saved_path = gateway.upload.call_args.args[0]
     gateway.delete_objects.assert_awaited_once_with([saved_path])
     assert gateway.records.call_args.args[:2] == ("DELETE", "claims")
+
+
+@pytest.mark.parametrize('details', ['not-json', '{"treatment_date":"not-a-date"}', '{"treatment_date":"2999-01-01"}', '{"description":"' + 'x'*2001 + '"}'])
+def test_invalid_embedded_claim_details_create_no_records(monkeypatch, details):
+    from unittest.mock import AsyncMock
+    gateway = SimpleNamespace(settings=SimpleNamespace(max_claim_documents=10, max_file_bytes=1024), records=AsyncMock())
+    monkeypatch.setattr(claims, 'FirebaseGateway', lambda _: gateway)
+    upload = UploadFile(filename='synthetic.pdf', file=BytesIO(b'%PDF-synthetic'), headers={'content-type':'application/pdf'})
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(claims.create_claim(SimpleNamespace(), [upload], 'test-request-key-1234', SimpleNamespace(id='owner'), information=details))
+    assert error.value.status_code == 422
+    gateway.records.assert_not_awaited()
+
+
+def test_claim_details_are_saved_with_files_in_one_upload(monkeypatch):
+    import json
+    from unittest.mock import AsyncMock
+    async def create(method, collection, **kwargs):
+        assert (method, collection) == ('POST', 'claims')
+        return [{**kwargs['json'], 'id':'claim', 'reference':'CLM-QA', 'warning_count':0, 'created_at':'2026-12-20T00:00:00Z'}]
+    async def complete(claim_id, documents):
+        return [{**d, 'id':f'doc-{i}', 'extraction_status':'PENDING', 'include_in_total':False} for i,d in enumerate(documents)]
+    gateway = SimpleNamespace(settings=SimpleNamespace(max_claim_documents=10, max_file_bytes=1024),
+        records=AsyncMock(side_effect=create), upload=AsyncMock(), complete_upload=AsyncMock(side_effect=complete))
+    monkeypatch.setattr(claims, 'FirebaseGateway', lambda _: gateway)
+    metadata = {'member_number':'MEMBER-42', 'policy_number':'POLICY-42', 'description':'Synthetic test', 'treatment_date':'2026-01-01'}
+    upload=UploadFile(filename='synthetic.pdf', file=BytesIO(b'%PDF-synthetic'), headers={'content-type':'application/pdf'})
+    result=asyncio.run(claims.create_claim(SimpleNamespace(), [upload], 'test-request-key-1234', SimpleNamespace(id='owner'), information=json.dumps(metadata)))
+    assert result.information == metadata
+    assert len(result.documents) == 1
+    gateway.records.assert_awaited_once()
+    gateway.complete_upload.assert_awaited_once()
+
+
+def test_retry_reuses_saved_draft_and_updates_only_edited_information(monkeypatch):
+    import json
+    from unittest.mock import AsyncMock
+    from app.routers import claim_tools
+    gateway = SimpleNamespace(settings=SimpleNamespace(max_claim_documents=10, max_file_bytes=1024),
+        records=AsyncMock(return_value=[{'id':'claim', 'reference':'CLM-QA', '_reused':True,
+            'upload_complete':True, 'information':{}}]), upload=AsyncMock(), complete_upload=AsyncMock())
+    monkeypatch.setattr(claims, 'FirebaseGateway', lambda _: gateway)
+    saved = AsyncMock()
+    result = object()
+    monkeypatch.setattr(claim_tools, 'information', saved)
+    monkeypatch.setattr(claims, 'get_claim', AsyncMock(return_value=result))
+    upload=UploadFile(filename='synthetic.pdf', file=BytesIO(b'%PDF-synthetic'), headers={'content-type':'application/pdf'})
+    actual=asyncio.run(claims.create_claim(SimpleNamespace(), [upload], 'same-request-key-1234', SimpleNamespace(id='owner'), information=json.dumps({'member_number':'EDITED-42'})))
+    assert actual is result
+    saved.assert_awaited_once()
+    assert saved.call_args.args[1].member_number == 'EDITED-42'
+    gateway.upload.assert_not_awaited()
+    gateway.complete_upload.assert_not_awaited()

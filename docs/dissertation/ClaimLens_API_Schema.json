@@ -2295,6 +2295,17 @@
             },
             "type": "array",
             "title": "Files"
+          },
+          "information": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Information"
           }
         },
         "type": "object",

@@ -104,6 +104,10 @@ class ApiClient {
     }
     request.headers['Authorization'] = 'Bearer $_accessToken';
     request.extra['retried'] = true;
+    // A multipart body has already been read on the first attempt; recreate it for retry.
+    if (request.data is FormData) {
+      request.data = (request.data as FormData).clone();
+    }
     try {
       handler.resolve(await dio.fetch<dynamic>(request));
     } on DioException catch (retryError) {
@@ -171,6 +175,9 @@ class ApiClient {
 
 // Convert connection and server failures into text the user can understand.
 String readableApiError(Object error) {
+  if (error is TimeoutException) {
+    return error.message ?? 'The request took too long. Please try again.';
+  }
   if (error is DioException) {
     final data = error.response?.data;
     if (data is Map && data['detail'] != null) {
