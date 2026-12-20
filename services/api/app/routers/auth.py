@@ -60,7 +60,12 @@ async def session(request, data):
     profile = await FirebaseGateway(request).ensure_profile(
         uid, firebase_user.display_name, firebase_user.email or ""
     )
-    profile = {**profile, "email_verified": firebase_user.email_verified}
+    profile = {
+        **profile,
+        "email_verified": firebase_user.email_verified,
+        "verification_required": bool(profile.get("verification_required"))
+        and get_settings().require_email_verification,
+    }
     if profile.get("status") != "active":
         raise HTTPException(403, "This account is not active.")
     return AuthSession(
@@ -115,8 +120,10 @@ async def signup(payload: SignupRequest, request: Request):
         data["localId"],
         payload.display_name.strip(),
         payload.email.strip().lower(),
-        verification_required=True,
+        verification_required=get_settings().require_email_verification,
     )
+    if not get_settings().require_email_verification:
+        return {"message": "Account created. You can now sign in."}
     try:
         await firebase_request(
             request,

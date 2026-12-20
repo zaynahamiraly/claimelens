@@ -16,6 +16,8 @@ load_dotenv(Path(__file__).resolve().parents[1] / ".env", encoding="utf-8-sig")
 # Server settings read from environment variables, with defaults and validation.
 @dataclass(frozen=True)
 class Settings:
+    # Only an explicit local demo setting turns off the email confirmation requirement.
+    require_email_verification: bool = os.getenv("REQUIRE_EMAIL_VERIFICATION", "true").lower() != "false"
     firebase_project_id: str = os.getenv("FIREBASE_PROJECT_ID", "claimelens")
     firebase_api_key: str = os.getenv("FIREBASE_API_KEY", "")
     firebase_credentials: str = os.getenv("GOOGLE_APPLICATION_CREDENTIALS", "")

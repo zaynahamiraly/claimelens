@@ -11,6 +11,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from .schemas import Profile
 from .firebase import FirebaseGateway, firebase_app
+from .config import get_settings
 
 
 bearer = HTTPBearer(auto_error=False)
@@ -52,6 +53,9 @@ async def get_current_user(
         )
     profile = Profile(**record)
     profile.email_verified = bool(user.get("email_verified", False))
+    profile.verification_required = (
+        profile.verification_required and get_settings().require_email_verification
+    )
     if profile.must_change_password and request.url.path not in {
         "/api/v1/profile",
         "/api/v1/profile/password",

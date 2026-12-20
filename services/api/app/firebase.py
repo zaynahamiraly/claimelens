@@ -376,7 +376,8 @@ class FirebaseGateway:
     # Check document ownership and chosen amounts before saving the confirmed claim.
     async def confirm(self, claim_id, payload):
         user = self._user()
-        if user.profile.verification_required and not user.profile.email_verified:
+        if (get_settings().require_email_verification
+                and user.profile.verification_required and not user.profile.email_verified):
             raise HTTPException(403, "Verify your email before submitting a claim.")
         from .routers.claim_tools import business_settings
 

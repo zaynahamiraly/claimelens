@@ -8,8 +8,33 @@ import 'package:claimlens/providers/auth_provider.dart';
 import 'package:claimlens/screens/signup_screen.dart';
 import 'package:claimlens/screens/password_recovery_screen.dart';
 import 'package:claimlens/services/api_client.dart';
+import 'package:claimlens/models/user_profile.dart';
+import 'package:claimlens/screens/profile_screen.dart';
 
 void main() {
+  // Show email confirmation controls only when the server requires verification.
+  for (final required in [true, false]) {
+    testWidgets('account email banner follows server policy: $required',
+        (tester) async {
+      final auth = AuthProvider(ApiClient())
+        ..user = UserProfile(
+            id: 'demo',
+            displayName: 'Demo Client',
+            role: 'client',
+            status: 'active',
+            email: 'demo@example.com',
+            emailVerified: false,
+            verificationRequired: required);
+      await tester.pumpWidget(ChangeNotifierProvider.value(
+          value: auth, child: const MaterialApp(home: ProfileScreen())));
+      await tester.pumpAndSettle();
+      expect(find.text('Verify your email'),
+          required ? findsOneWidget : findsNothing);
+      expect(auth.user!.emailVerified, isFalse);
+      await tester.pumpWidget(const SizedBox());
+      auth.dispose();
+    });
+  }
   Future<void> open(
     WidgetTester tester,
     bool signup,

@@ -992,13 +992,13 @@ cryptography==50.0.2
 
 | `services/api/app/backups.py` | 163 |
 
-| `services/api/app/config.py` | 55 |
+| `services/api/app/config.py` | 57 |
 
 | `services/api/app/documents.py` | 191 |
 
 | `services/api/app/extraction.py` | 430 |
 
-| `services/api/app/firebase.py` | 579 |
+| `services/api/app/firebase.py` | 580 |
 
 | `services/api/app/hardening.py` | 80 |
 
@@ -1018,7 +1018,7 @@ cryptography==50.0.2
 
 | `services/api/app/routers/__init__.py` | 3 |
 
-| `services/api/app/routers/auth.py` | 169 |
+| `services/api/app/routers/auth.py` | 176 |
 
 | `services/api/app/routers/chat.py` | 380 |
 
@@ -1032,7 +1032,7 @@ cryptography==50.0.2
 
 | `services/api/app/schemas.py` | 172 |
 
-| `services/api/app/security.py` | 69 |
+| `services/api/app/security.py` | 73 |
 
 | `services/api/app/serve.py` | 29 |
 

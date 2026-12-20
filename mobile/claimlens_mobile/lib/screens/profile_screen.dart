@@ -41,7 +41,7 @@ class ProfileScreen extends StatelessWidget {
     return Scaffold(
         appBar: AppBar(title: const Text('Account & settings')),
         body: ListView(padding: const EdgeInsets.all(20), children: [
-          if (user.isClient && !user.emailVerified)
+          if (user.isClient && user.verificationRequired && !user.emailVerified)
             Card(
                 color: Theme.of(context).colorScheme.secondaryContainer,
                 child: Padding(

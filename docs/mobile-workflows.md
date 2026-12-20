@@ -54,6 +54,20 @@ conflicting patient readings, unread currencies and validation after scrolling.
 
 ## Local development limits
 
+For the current wired demo, run the API on `127.0.0.1:8000`, connect the authorized
+Android phone, and run `adb reverse tcp:8000 tcp:8000`. Build the mobile app with
+`--dart-define=API_BASE_URL=http://127.0.0.1:8000/api/v1`. This routes app traffic
+through USB. Keep the cable connected for this build; a different Wi-Fi setup can
+be tested separately. Changing the configured server address clears the saved
+session once, so the client must sign in again after switching builds.
+
+The local demo may set `REQUIRE_EMAIL_VERIFICATION=false` in the private API `.env`
+file when using placeholder email addresses. This removes the submission gate and
+hides the verification banner, including for existing accounts. It does not mark
+an address as verified or change account roles. The server default and the example
+configuration keep verification enabled; new demo signups do not send confirmation
+emails while the local setting is disabled.
+
 The phone can use Wi-Fi or mobile data through `services/api/start-internet.ps1`.
 Build with its generated HTTPS endpoint; the cable is then unnecessary. The API
 computer must remain awake and online. The temporary tunnel address changes when
@@ -72,8 +86,16 @@ The API writes document records, upload audit events, and the upload-complete fl
 in one checked Firestore transaction. OCR runs as a separate step afterward.
 The upload regression tests cover a delayed server reply, resetting progress on
 retry, document ownership, stale claim states, audit IDs, and cleanup after failure.
-On 20 December 2026, the suites passed 52 Flutter tests and 134 API tests, with eight
+On 20 December 2026, the suites passed 54 Flutter tests and 141 API tests, with eight
 API integration tests skipped. These checks do not measure live upload latency.
+
+Separate controlled checks used generated 2.2 MB JPEGs and disposable accounts.
+Backend uploads completed in roughly 1.6-2.6 seconds. An Android HTTP upload over
+the existing Wi-Fi did not complete within the test limit. The same phone's USB
+test sent its bytes in about 0.08 seconds and received a successful saved-draft
+response in about two seconds. This diagnoses the tested wireless path; it is not
+a guarantee for other file sizes or networks. Test drafts, files, and accounts were
+removed, and no test claim was submitted for staff review.
 
 `services/api/tests/test_workflow.py` checks role boundaries and state transitions.
 The opt-in Firebase integration test creates disposable accounts and walks through

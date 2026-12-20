@@ -148,3 +148,72 @@ def test_invalid_firebase_token_is_rejected(monkeypatch):
             "/api/v1/profile", headers={"Authorization": "Bearer invalid"}
         )
     assert response.status_code == 401
+
+
+# Placeholder demo accounts should not trigger confirmation emails or gain staff rights.
+def test_demo_signup_skips_verification_email(monkeypatch):
+    upstream = AsyncMock(return_value={"localId": "demo-client", "idToken": "test-token"})
+    profile = AsyncMock()
+    monkeypatch.setattr(auth, "firebase_request", upstream)
+    monkeypatch.setattr(auth, "get_settings", lambda: SimpleNamespace(require_email_verification=False))
+    monkeypatch.setattr(auth, "FirebaseGateway", lambda _: SimpleNamespace(ensure_profile=profile))
+    with TestClient(app) as client:
+        response = client.post('/api/v1/auth/signup', json={
+            'email': 'demo@example.com', 'display_name': 'Demo Client',
+            'password': 'Synthetic-demo-password!', 'role': 'administrator',
+        })
+    assert response.status_code == 200
+    assert response.json()['message'] == 'Account created. You can now sign in.'
+    assert profile.call_args.kwargs['verification_required'] is False
+    upstream.assert_awaited_once()
+    assert 'role' not in upstream.call_args.args[2]
+
+
+@pytest.mark.parametrize('required', [True, False])
+def test_profile_reports_effective_policy_without_claiming_email_is_verified(monkeypatch, required):
+    from app import security
+    record = {'id': 'demo', 'role': 'client', 'status': 'active',
+              'display_name': 'Demo Client', 'email': 'demo@example.com',
+              'verification_required': True}
+    monkeypatch.setattr(security, 'firebase_app', lambda: None)
+    monkeypatch.setattr(security.auth, 'verify_id_token', lambda *a, **kw: {
+        'uid': 'demo', 'email': 'demo@example.com', 'email_verified': False,
+    })
+    monkeypatch.setattr(security, 'FirebaseGateway', lambda _: SimpleNamespace(profile=AsyncMock(return_value=record)))
+    monkeypatch.setattr(security, 'get_settings', lambda: SimpleNamespace(require_email_verification=required))
+    with TestClient(app) as client:
+        response = client.get('/api/v1/profile', headers={'Authorization': 'Bearer test-token'})
+    assert response.status_code == 200
+    assert response.json()['verification_required'] is required
+    assert response.json()['email_verified'] is False
+
+
+@pytest.mark.parametrize('required', [True, False])
+def test_login_session_uses_effective_policy_for_existing_accounts(monkeypatch, required):
+    record = {'id': 'demo', 'role': 'client', 'status': 'active',
+              'display_name': 'Demo Client', 'verification_required': True}
+    monkeypatch.setattr(auth, 'firebase_app', lambda: None)
+    monkeypatch.setattr(auth.auth, 'get_user', lambda *a, **kw: SimpleNamespace(
+        disabled=False, display_name='Demo Client', email='demo@example.com', email_verified=False))
+    monkeypatch.setattr(auth, 'FirebaseGateway', lambda _: SimpleNamespace(ensure_profile=AsyncMock(return_value=record)))
+    monkeypatch.setattr(auth, 'get_settings', lambda: SimpleNamespace(require_email_verification=required))
+    result = asyncio.run(auth.session(SimpleNamespace(), {
+        'localId': 'demo', 'idToken': 'test-token', 'refreshToken': 'test-refresh',
+    }))
+    assert result.user.verification_required is required
+    assert result.user.email_verified is False
+
+
+@pytest.mark.parametrize('required,expected_status', [(True, 403), (False, 418)])
+def test_confirmation_policy_is_configurable_before_other_claim_checks(monkeypatch, required, expected_status):
+    from app import firebase
+    from app.routers import claim_tools
+    store = firebase.FirebaseGateway.__new__(firebase.FirebaseGateway)
+    store.user = SimpleNamespace(profile=SimpleNamespace(verification_required=True, email_verified=False))
+    monkeypatch.setattr(firebase, 'get_settings', lambda: SimpleNamespace(require_email_verification=required))
+    policy = AsyncMock(side_effect=HTTPException(418, 'Reached normal claim checks'))
+    monkeypatch.setattr(claim_tools, 'business_settings', policy)
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(store.confirm('claim', SimpleNamespace()))
+    assert error.value.status_code == expected_status
+    assert policy.await_count == (0 if required else 1)

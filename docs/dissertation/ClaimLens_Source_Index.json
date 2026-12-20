@@ -270,7 +270,7 @@
   {
     "path": "mobile/claimlens_mobile/lib/screens/profile_screen.dart",
     "lines": 199,
-    "sha256": "75c59070683db83ebc960ed4df5811b802681b7fa75ec0331f1e9a128380b63f",
+    "sha256": "bbce0731255fe59acf1815e684994b30bc42ded3d6746781010dbacd111bd777",
     "symbols": [
       "`ProfileScreen`: L11"
     ]
@@ -445,13 +445,13 @@
   },
   {
     "path": "services/api/app/config.py",
-    "lines": 55,
-    "sha256": "73fff38c0683649188309f263ea90c0cf11cb2fa2615359e85568695170212e6",
+    "lines": 57,
+    "sha256": "4638c534d059c6bdb016c70e8648129cccec4fc9b8c6ee6be3f5f977ed5fda6b",
     "symbols": [
-      "`Settings`: L18\u2013L44",
-      "`get_settings`: L49\u2013L50",
-      "`maintenance_mode`: L54\u2013L55",
-      "`cors_origins`: L41\u2013L44"
+      "`Settings`: L18\u2013L46",
+      "`get_settings`: L51\u2013L52",
+      "`maintenance_mode`: L56\u2013L57",
+      "`cors_origins`: L43\u2013L46"
     ]
   },
   {
@@ -495,13 +495,13 @@
   },
   {
     "path": "services/api/app/firebase.py",
-    "lines": 579,
-    "sha256": "b7f161aa5191bb7ce0cb952deeb93ba196aaec7800013eab20b7b4252a197df8",
+    "lines": 580,
+    "sha256": "48dd4dfb58531cfae26fc3cc2289bf1bc6b35936e5e65d3495317f98bb194de0",
     "symbols": [
       "`firebase_app`: L25\u2013L34",
       "`now`: L38\u2013L39",
       "`can_access_claim`: L43\u2013L53",
-      "`FirebaseGateway`: L57\u2013L579",
+      "`FirebaseGateway`: L57\u2013L580",
       "`__init__`: L59\u2013L63",
       "`_user`: L66\u2013L69",
       "`profile`: L72\u2013L76",
@@ -514,13 +514,13 @@
       "`signed_url`: L337\u2013L339",
       "`acquire_processing`: L342\u2013L359",
       "`reserve_draft_deletion`: L362\u2013L374",
-      "`confirm`: L377\u2013L579",
+      "`confirm`: L377\u2013L580",
       "`ensure`: L86\u2013L100",
       "`run`: L125\u2013L263",
       "`save`: L291\u2013L314",
       "`acquire`: L348\u2013L357",
       "`reserve`: L367\u2013L373",
-      "`confirm`: L388\u2013L577"
+      "`confirm`: L389\u2013L578"
     ]
   },
   {
@@ -615,17 +615,17 @@
   },
   {
     "path": "services/api/app/routers/auth.py",
-    "lines": 169,
-    "sha256": "ab11d2b2a731fabad6f87ee2ea236d65fd9aa2f8de23e6a9220549957f48e2e5",
+    "lines": 176,
+    "sha256": "b6c3d508c4f8694d3495664b5ec9a5986406dd8a9af89b4a9cf6e8efc13600b6",
     "symbols": [
       "`firebase_request`: L21\u2013L50",
-      "`session`: L54\u2013L71",
-      "`login`: L76\u2013L86",
-      "`refresh`: L91\u2013L98",
-      "`signup`: L103\u2013L132",
-      "`forgot_password`: L137\u2013L149",
-      "`logout`: L154\u2013L156",
-      "`send_verification`: L161\u2013L169"
+      "`session`: L54\u2013L76",
+      "`login`: L81\u2013L91",
+      "`refresh`: L96\u2013L103",
+      "`signup`: L108\u2013L139",
+      "`forgot_password`: L144\u2013L156",
+      "`logout`: L161\u2013L163",
+      "`send_verification`: L168\u2013L176"
     ]
   },
   {
@@ -770,11 +770,11 @@
   },
   {
     "path": "services/api/app/security.py",
-    "lines": 69,
-    "sha256": "5e177f45e818afa383abe04f30a24bd3e5f000671d8bb957fd937c4707b979a8",
+    "lines": 73,
+    "sha256": "bf26f4f655079444c923f9bcd8a577ea355c69382c651576476a052cd6926106",
     "symbols": [
-      "`CurrentUser`: L21\u2013L25",
-      "`get_current_user`: L29\u2013L69"
+      "`CurrentUser`: L22\u2013L26",
+      "`get_current_user`: L30\u2013L73"
     ]
   },
   {

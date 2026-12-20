@@ -2,7 +2,7 @@
 
 Generated from the local working tree. This is an implementation reference, not evidence of production deployment.
 
-Parent Git revision: `c78d2da8d4d9dd00e29c4f6d9ff520ef2e6e75e5`. Working-tree changes may be newer; SHA-256 hashes below identify the exact files.
+Parent Git revision: `17a5773eccfc33c10ef1c3aba270baf1a7fefa69`. Working-tree changes may be newer; SHA-256 hashes below identify the exact files.
 
 Read ClaimLens_Project_Portfolio.md first. Source lines are exact UTF-8 text, prefixed with line numbers. Private environment files, service-account keys, SDK client configuration, runtime data, uploads and test credentials are excluded. Use this reference to explain code; never infer unimplemented features from function names.
 
@@ -5291,7 +5291,7 @@ Symbols: `ProcessingScreen`: L12; `_ProcessingScreenState`: L20
 
 ## mobile/claimlens_mobile/lib/screens/profile_screen.dart
 
-199 lines. SHA-256: `75c59070683db83ebc960ed4df5811b802681b7fa75ec0331f1e9a128380b63f`.
+199 lines. SHA-256: `bbce0731255fe59acf1815e684994b30bc42ded3d6746781010dbacd111bd777`.
 
 Symbols: `ProfileScreen`: L11
 
@@ -5339,7 +5339,7 @@ Symbols: `ProfileScreen`: L11
 0041 |     return Scaffold(
 0042 |         appBar: AppBar(title: const Text('Account & settings')),
 0043 |         body: ListView(padding: const EdgeInsets.all(20), children: [
-0044 |           if (user.isClient && !user.emailVerified)
+0044 |           if (user.isClient && user.verificationRequired && !user.emailVerified)
 0045 |             Card(
 0046 |                 color: Theme.of(context).colorScheme.secondaryContainer,
 0047 |                 child: Padding(
@@ -8151,9 +8151,9 @@ Symbols: `derive`: L26–L29; `create_backup`: L33–L59; `open_backup`: L63–L
 
 ## services/api/app/config.py
 
-55 lines. SHA-256: `73fff38c0683649188309f263ea90c0cf11cb2fa2615359e85568695170212e6`.
+57 lines. SHA-256: `4638c534d059c6bdb016c70e8648129cccec4fc9b8c6ee6be3f5f977ed5fda6b`.
 
-Symbols: `Settings`: L18–L44; `get_settings`: L49–L50; `maintenance_mode`: L54–L55; `cors_origins`: L41–L44
+Symbols: `Settings`: L18–L46; `get_settings`: L51–L52; `maintenance_mode`: L56–L57; `cors_origins`: L43–L46
 
 ```python
 0001 | # File purpose: Loads server settings from the environment and checks maintenance and allowed website settings.
@@ -8174,43 +8174,45 @@ Symbols: `Settings`: L18–L44; `get_settings`: L49–L50; `maintenance_mode`: L
 0016 | # Server settings read from environment variables, with defaults and validation.
 0017 | @dataclass(frozen=True)
 0018 | class Settings:
-0019 |     firebase_project_id: str = os.getenv("FIREBASE_PROJECT_ID", "claimelens")
-0020 |     firebase_api_key: str = os.getenv("FIREBASE_API_KEY", "")
-0021 |     firebase_credentials: str = os.getenv("GOOGLE_APPLICATION_CREDENTIALS", "")
-0022 |     document_storage_path: str = os.getenv(
-0023 |         "DOCUMENT_STORAGE_PATH",
-0024 |         str(
-0025 |             Path(os.getenv("LOCALAPPDATA", str(Path.home() / ".local/share")))
-0026 |             / "claimelens/documents"
-0027 |         ),
-0028 |     )
-0029 |     public_api_url: str = (
-0030 |         os.getenv("PUBLIC_API_URL")
-0031 |         or os.getenv("RENDER_EXTERNAL_URL")
-0032 |         or "http://127.0.0.1:8000"
-0033 |     )
-0034 |     max_file_bytes: int = int(os.getenv("MAX_UPLOAD_BYTES", str(10 * 1024 * 1024)))
-0035 |     max_claim_documents: int = int(os.getenv("MAX_CLAIM_DOCUMENTS", "10"))
-0036 |     paddle_device: str = os.getenv("PADDLE_DEVICE", "cpu")
-0037 |     cors_origins_raw: str = os.getenv("CORS_ORIGINS", "http://localhost:3000")
-0038 |
-0039 |     # Convert the configured website list into separate allowed addresses.
-0040 |     @property
-0041 |     def cors_origins(self) -> list[str]:
-0042 |         return [
-0043 |             value.strip() for value in self.cors_origins_raw.split(",") if value.strip()
-0044 |         ]
-0045 |
-0046 |
-0047 | # Load and reuse the validated server settings.
-0048 | @lru_cache
-0049 | def get_settings() -> Settings:
-0050 |     return Settings()
-0051 |
-0052 |
-0053 | # Check whether the server is configured to pause normal app work.
-0054 | def maintenance_mode() -> bool:
-0055 |     return os.getenv("CLAIMLENS_MAINTENANCE", "false").lower() == "true"
+0019 |     # Only an explicit local demo setting turns off the email confirmation requirement.
+0020 |     require_email_verification: bool = os.getenv("REQUIRE_EMAIL_VERIFICATION", "true").lower() != "false"
+0021 |     firebase_project_id: str = os.getenv("FIREBASE_PROJECT_ID", "claimelens")
+0022 |     firebase_api_key: str = os.getenv("FIREBASE_API_KEY", "")
+0023 |     firebase_credentials: str = os.getenv("GOOGLE_APPLICATION_CREDENTIALS", "")
+0024 |     document_storage_path: str = os.getenv(
+0025 |         "DOCUMENT_STORAGE_PATH",
+0026 |         str(
+0027 |             Path(os.getenv("LOCALAPPDATA", str(Path.home() / ".local/share")))
+0028 |             / "claimelens/documents"
+0029 |         ),
+0030 |     )
+0031 |     public_api_url: str = (
+0032 |         os.getenv("PUBLIC_API_URL")
+0033 |         or os.getenv("RENDER_EXTERNAL_URL")
+0034 |         or "http://127.0.0.1:8000"
+0035 |     )
+0036 |     max_file_bytes: int = int(os.getenv("MAX_UPLOAD_BYTES", str(10 * 1024 * 1024)))
+0037 |     max_claim_documents: int = int(os.getenv("MAX_CLAIM_DOCUMENTS", "10"))
+0038 |     paddle_device: str = os.getenv("PADDLE_DEVICE", "cpu")
+0039 |     cors_origins_raw: str = os.getenv("CORS_ORIGINS", "http://localhost:3000")
+0040 |
+0041 |     # Convert the configured website list into separate allowed addresses.
+0042 |     @property
+0043 |     def cors_origins(self) -> list[str]:
+0044 |         return [
+0045 |             value.strip() for value in self.cors_origins_raw.split(",") if value.strip()
+0046 |         ]
+0047 |
+0048 |
+0049 | # Load and reuse the validated server settings.
+0050 | @lru_cache
+0051 | def get_settings() -> Settings:
+0052 |     return Settings()
+0053 |
+0054 |
+0055 | # Check whether the server is configured to pause normal app work.
+0056 | def maintenance_mode() -> bool:
+0057 |     return os.getenv("CLAIMLENS_MAINTENANCE", "false").lower() == "true"
 ```
 
 ## services/api/app/documents.py
@@ -8854,9 +8856,9 @@ Symbols: `TextDocument`: L13–L17; `ExtractedValue`: L22–L29; `classify_docum
 
 ## services/api/app/firebase.py
 
-579 lines. SHA-256: `b7f161aa5191bb7ce0cb952deeb93ba196aaec7800013eab20b7b4252a197df8`.
+580 lines. SHA-256: `48dd4dfb58531cfae26fc3cc2289bf1bc6b35936e5e65d3495317f98bb194de0`.
 
-Symbols: `firebase_app`: L25–L34; `now`: L38–L39; `can_access_claim`: L43–L53; `FirebaseGateway`: L57–L579; `__init__`: L59–L63; `_user`: L66–L69; `profile`: L72–L76; `ensure_profile`: L79–L102; `records`: L105–L265; `complete_upload`: L268–L317; `upload`: L320–L323; `download`: L326–L327; `delete_objects`: L330–L334; `signed_url`: L337–L339; `acquire_processing`: L342–L359; `reserve_draft_deletion`: L362–L374; `confirm`: L377–L579; `ensure`: L86–L100; `run`: L125–L263; `save`: L291–L314; `acquire`: L348–L357; `reserve`: L367–L373; `confirm`: L388–L577
+Symbols: `firebase_app`: L25–L34; `now`: L38–L39; `can_access_claim`: L43–L53; `FirebaseGateway`: L57–L580; `__init__`: L59–L63; `_user`: L66–L69; `profile`: L72–L76; `ensure_profile`: L79–L102; `records`: L105–L265; `complete_upload`: L268–L317; `upload`: L320–L323; `download`: L326–L327; `delete_objects`: L330–L334; `signed_url`: L337–L339; `acquire_processing`: L342–L359; `reserve_draft_deletion`: L362–L374; `confirm`: L377–L580; `ensure`: L86–L100; `run`: L125–L263; `save`: L291–L314; `acquire`: L348–L357; `reserve`: L367–L373; `confirm`: L389–L578
 
 ```python
 0001 | # File purpose: Connects to Firebase and reads or updates Firestore records with claim access checks.
@@ -9237,207 +9239,208 @@ Symbols: `firebase_app`: L25–L34; `now`: L38–L39; `can_access_claim`: L43–
 0376 |     # Check document ownership and chosen amounts before saving the confirmed claim.
 0377 |     async def confirm(self, claim_id, payload):
 0378 |         user = self._user()
-0379 |         if user.profile.verification_required and not user.profile.email_verified:
-0380 |             raise HTTPException(403, "Verify your email before submitting a claim.")
-0381 |         from .routers.claim_tools import business_settings
-0382 |
-0383 |         policy = await business_settings(self)
-0384 |         ref = self.db.collection("claims").document(claim_id)
-0385 |
-0386 |         # Check document ownership and chosen amounts before saving the confirmed claim.
-0387 |         @firestore.transactional
-0388 |         def confirm(transaction):
-0389 |             snapshot = ref.get(transaction=transaction)
-0390 |             claim = snapshot.to_dict() if snapshot.exists else None
-0391 |             if (
-0392 |                 not claim
-0393 |                 or claim.get("client_id") != user.id
-0394 |                 or user.profile.role != "client"
-0395 |             ):
-0396 |                 raise HTTPException(403, "Only the claim owner can confirm this draft.")
-0397 |             if claim['status'] not in {'UPLOADED', 'PROCESSING_FAILED'} or claim.get('needs_reconfirmation') or claim.get('submitted_at'):
-0398 |                 raise HTTPException(
-0399 |                     409, "This claim has already been submitted or is processing."
-0400 |                 )
-0401 |             if claim.get("upload_complete") is False:
-0402 |                 raise HTTPException(409, "Wait for all documents to finish uploading.")
-0403 |             docs = list(
-0404 |                 self.db.collection("claim_documents")
-0405 |                 .where(filter=FieldFilter("claim_id", "==", claim_id))
-0406 |                 .stream(transaction=transaction)
-0407 |             )
-0408 |             fields = list(
-0409 |                 self.db.collection("claim_extracted_fields")
-0410 |                 .where(filter=FieldFilter("claim_id", "==", claim_id))
-0411 |                 .stream(transaction=transaction)
-0412 |             )
-0413 |             watchers = [
-0414 |                 snapshot.id
-0415 |                 for snapshot in self.db.collection("profiles")
-0416 |                 .where(
-0417 |                     filter=FieldFilter(
-0418 |                         "role", "in", ["claims_officer", "supervisor", "administrator"]
-0419 |                     )
-0420 |                 )
-0421 |                 .stream(transaction=transaction)
-0422 |                 if snapshot.to_dict().get("status") == "active"
-0423 |             ]
-0424 |             by_id = {d.id: d for d in docs}
-0425 |             information = claim.get("information") or {}
-0426 |             if (
-0427 |                 policy["require_member_number"]
-0428 |                 and not information.get("member_number", "").strip()
-0429 |             ):
-0430 |                 raise HTTPException(422, "Add your member number before submission.")
-0431 |             if (
-0432 |                 policy["require_policy_number"]
-0433 |                 and not information.get("policy_number", "").strip()
-0434 |             ):
-0435 |                 raise HTTPException(422, "Add your policy number before submission.")
-0436 |             fingerprints = []
-0437 |             import hashlib
-0438 |
-0439 |             for item in payload.documents:
-0440 |                 original = by_id.get(item.id)
-0441 |                 content_hash = (
-0442 |                     original.to_dict().get("content_sha256") if original else None
-0443 |                 )
-0444 |                 if item.include and content_hash:
-0445 |                     fingerprint = self.db.collection("document_fingerprints").document(
-0446 |                         hashlib.sha256(
-0447 |                             (user.id + ":" + content_hash).encode()
-0448 |                         ).hexdigest()
-0449 |                     )
-0450 |                     previous = fingerprint.get(transaction=transaction)
-0451 |                     if (
-0452 |                         previous.exists
-0453 |                         and previous.to_dict().get("claim_id") != claim_id
-0454 |                     ):
-0455 |                         raise HTTPException(
-0456 |                             409,
-0457 |                             "This payable document was already submitted. Check your existing claims or request an appeal.",
-0458 |                         )
-0459 |                     fingerprints.append(fingerprint)
-0460 |             field_ids = {d.id: d for d in fields}
-0461 |             if len({d.id for d in payload.documents}) != len(payload.documents) or set(
-0462 |                 by_id
-0463 |             ) != {d.id for d in payload.documents}:
-0464 |                 raise HTTPException(422, "Confirm each document exactly once.")
-0465 |             updates = []
-0466 |             total = Decimal("0")
-0467 |             currencies = set()
-0468 |             for item in payload.documents:
-0469 |                 source = by_id[item.id].to_dict()
-0470 |                 extracted = source.get('extracted_amount')
-0471 |                 disputed = bool(item.include and extracted is not None and
-0472 |                                 item.amount != Decimal(str(extracted)))
-0473 |                 if item.include:
-0474 |                     original = by_id[item.id].to_dict()
-0475 |                     if (
-0476 |                         original.get("duplicate_of")
-0477 |                         or item.amount is None
-0478 |                         or item.amount <= 0
-0479 |                         or item.amount.as_tuple().exponent < -2
-0480 |                         or not item.currency
-0481 |                         or len(item.currency) != 3
-0482 |                         or item.currency.upper() not in policy["allowed_currencies"]
-0483 |                     ):
-0484 |                         raise HTTPException(
-0485 |                             422,
-0486 |                             "Included documents need a positive amount, a three-letter currency, and must not be duplicates.",
-0487 |                         )
-0488 |                     total += item.amount
-0489 |                     currencies.add(item.currency.upper())
-0490 |                 updates.append(
-0491 |                     (
-0492 |                         by_id[item.id].reference,
-0493 |                         {
-0494 |                             "include_in_total": item.include,
-0495 |                             "client_proposed_amount": str(item.amount) if item.include else None,
-0496 |                             "client_proposed_currency": item.currency.upper() if item.include else None,
-0497 |                             "client_reported_incorrect_amount": disputed,
-0498 |                             "confirmed_amount": str(item.amount)
-0499 |                             if item.include
-0500 |                             else None,
-0501 |                             "confirmed_currency": item.currency.upper()
-0502 |                             if item.include
-0503 |                             else None,
-0504 |                         },
-0505 |                     )
-0506 |                 )
-0507 |             if total <= 0 or len(currencies) != 1:
-0508 |                 raise HTTPException(
-0509 |                     422,
-0510 |                     "Include at least one payable document; all amounts must use the same currency.",
-0511 |                 )
-0512 |             if len({str(f.id) for f in payload.fields}) != len(payload.fields):
-0513 |                 raise HTTPException(422, "Duplicate corrected fields.")
-0514 |             for correction in payload.fields:
-0515 |                 if not correction.value.strip():
-0516 |                     raise HTTPException(422, "Corrected values cannot be blank.")
-0517 |                 field = field_ids.get(str(correction.id))
-0518 |                 if not field:
-0519 |                     raise HTTPException(
-0520 |                         422, "Corrected field does not belong to this claim."
-0521 |                     )
-0522 |                 updates.append(
-0523 |                     (
-0524 |                         field.reference,
-0525 |                         {
-0526 |                             "normalized_value": correction.value.strip(),
-0527 |                             "extraction_method": "human_corrected",
-0528 |                             "confidence": 0,
-0529 |                         },
-0530 |                     )
-0531 |                 )
-0532 |                 audit = self.db.collection("audit_events").document()
-0533 |                 transaction.set(
-0534 |                     audit,
-0535 |                     {
-0536 |                         "id": audit.id,
-0537 |                         "claim_id": claim_id,
-0538 |                         "actor_id": user.id,
-0539 |                         "event_type": "FIELD_CORRECTED",
-0540 |                         "created_at": now(),
-0541 |                         "metadata": {
-0542 |                             "previous_value": field.to_dict().get("normalized_value"),
-0543 |                             "corrected_value": correction.value.strip(),
-0544 |                         },
-0545 |                     },
-0546 |                 )
-0547 |             for target, update in updates:
-0548 |                 transaction.update(target, update)
-0549 |             transaction.update(
-0550 |                 ref,
-0551 |                 {
-0552 |                     "patient_name": payload.patient_name.strip(),
-0553 |                     "provider_name": payload.provider_name.strip(),
-0554 |                     "claimed_amount": str(total),
-0555 |                     "currency": next(iter(currencies)),
-0556 |                     "status": "REVIEW_REQUIRED",
-0557 |                     "submitted_at": now(),
-0558 |                 },
-0559 |             )
-0560 |             from .workflow import write_event
-0561 |
-0562 |             for fingerprint in fingerprints:
-0563 |                 transaction.set(
-0564 |                     fingerprint,
-0565 |                     {"claim_id": claim_id, "client_id": user.id, "created_at": now()},
-0566 |                 )
-0567 |
-0568 |             write_event(
-0569 |                 self.db,
-0570 |                 transaction,
-0571 |                 claim,
-0572 |                 user.id,
-0573 |                 "CLAIM_CONFIRMED",
-0574 |                 {"total": str(total), "disputed_document_ids": [target.id for target, update in updates if update.get('client_reported_incorrect_amount')]},
-0575 |                 watchers=watchers,
-0576 |             )
-0577 |             return "REVIEW_REQUIRED"
-0578 |
-0579 |         return await asyncio.to_thread(confirm, self.db.transaction())
+0379 |         if (get_settings().require_email_verification
+0380 |                 and user.profile.verification_required and not user.profile.email_verified):
+0381 |             raise HTTPException(403, "Verify your email before submitting a claim.")
+0382 |         from .routers.claim_tools import business_settings
+0383 |
+0384 |         policy = await business_settings(self)
+0385 |         ref = self.db.collection("claims").document(claim_id)
+0386 |
+0387 |         # Check document ownership and chosen amounts before saving the confirmed claim.
+0388 |         @firestore.transactional
+0389 |         def confirm(transaction):
+0390 |             snapshot = ref.get(transaction=transaction)
+0391 |             claim = snapshot.to_dict() if snapshot.exists else None
+0392 |             if (
+0393 |                 not claim
+0394 |                 or claim.get("client_id") != user.id
+0395 |                 or user.profile.role != "client"
+0396 |             ):
+0397 |                 raise HTTPException(403, "Only the claim owner can confirm this draft.")
+0398 |             if claim['status'] not in {'UPLOADED', 'PROCESSING_FAILED'} or claim.get('needs_reconfirmation') or claim.get('submitted_at'):
+0399 |                 raise HTTPException(
+0400 |                     409, "This claim has already been submitted or is processing."
+0401 |                 )
+0402 |             if claim.get("upload_complete") is False:
+0403 |                 raise HTTPException(409, "Wait for all documents to finish uploading.")
+0404 |             docs = list(
+0405 |                 self.db.collection("claim_documents")
+0406 |                 .where(filter=FieldFilter("claim_id", "==", claim_id))
+0407 |                 .stream(transaction=transaction)
+0408 |             )
+0409 |             fields = list(
+0410 |                 self.db.collection("claim_extracted_fields")
+0411 |                 .where(filter=FieldFilter("claim_id", "==", claim_id))
+0412 |                 .stream(transaction=transaction)
+0413 |             )
+0414 |             watchers = [
+0415 |                 snapshot.id
+0416 |                 for snapshot in self.db.collection("profiles")
+0417 |                 .where(
+0418 |                     filter=FieldFilter(
+0419 |                         "role", "in", ["claims_officer", "supervisor", "administrator"]
+0420 |                     )
+0421 |                 )
+0422 |                 .stream(transaction=transaction)
+0423 |                 if snapshot.to_dict().get("status") == "active"
+0424 |             ]
+0425 |             by_id = {d.id: d for d in docs}
+0426 |             information = claim.get("information") or {}
+0427 |             if (
+0428 |                 policy["require_member_number"]
+0429 |                 and not information.get("member_number", "").strip()
+0430 |             ):
+0431 |                 raise HTTPException(422, "Add your member number before submission.")
+0432 |             if (
+0433 |                 policy["require_policy_number"]
+0434 |                 and not information.get("policy_number", "").strip()
+0435 |             ):
+0436 |                 raise HTTPException(422, "Add your policy number before submission.")
+0437 |             fingerprints = []
+0438 |             import hashlib
+0439 |
+0440 |             for item in payload.documents:
+0441 |                 original = by_id.get(item.id)
+0442 |                 content_hash = (
+0443 |                     original.to_dict().get("content_sha256") if original else None
+0444 |                 )
+0445 |                 if item.include and content_hash:
+0446 |                     fingerprint = self.db.collection("document_fingerprints").document(
+0447 |                         hashlib.sha256(
+0448 |                             (user.id + ":" + content_hash).encode()
+0449 |                         ).hexdigest()
+0450 |                     )
+0451 |                     previous = fingerprint.get(transaction=transaction)
+0452 |                     if (
+0453 |                         previous.exists
+0454 |                         and previous.to_dict().get("claim_id") != claim_id
+0455 |                     ):
+0456 |                         raise HTTPException(
+0457 |                             409,
+0458 |                             "This payable document was already submitted. Check your existing claims or request an appeal.",
+0459 |                         )
+0460 |                     fingerprints.append(fingerprint)
+0461 |             field_ids = {d.id: d for d in fields}
+0462 |             if len({d.id for d in payload.documents}) != len(payload.documents) or set(
+0463 |                 by_id
+0464 |             ) != {d.id for d in payload.documents}:
+0465 |                 raise HTTPException(422, "Confirm each document exactly once.")
+0466 |             updates = []
+0467 |             total = Decimal("0")
+0468 |             currencies = set()
+0469 |             for item in payload.documents:
+0470 |                 source = by_id[item.id].to_dict()
+0471 |                 extracted = source.get('extracted_amount')
+0472 |                 disputed = bool(item.include and extracted is not None and
+0473 |                                 item.amount != Decimal(str(extracted)))
+0474 |                 if item.include:
+0475 |                     original = by_id[item.id].to_dict()
+0476 |                     if (
+0477 |                         original.get("duplicate_of")
+0478 |                         or item.amount is None
+0479 |                         or item.amount <= 0
+0480 |                         or item.amount.as_tuple().exponent < -2
+0481 |                         or not item.currency
+0482 |                         or len(item.currency) != 3
+0483 |                         or item.currency.upper() not in policy["allowed_currencies"]
+0484 |                     ):
+0485 |                         raise HTTPException(
+0486 |                             422,
+0487 |                             "Included documents need a positive amount, a three-letter currency, and must not be duplicates.",
+0488 |                         )
+0489 |                     total += item.amount
+0490 |                     currencies.add(item.currency.upper())
+0491 |                 updates.append(
+0492 |                     (
+0493 |                         by_id[item.id].reference,
+0494 |                         {
+0495 |                             "include_in_total": item.include,
+0496 |                             "client_proposed_amount": str(item.amount) if item.include else None,
+0497 |                             "client_proposed_currency": item.currency.upper() if item.include else None,
+0498 |                             "client_reported_incorrect_amount": disputed,
+0499 |                             "confirmed_amount": str(item.amount)
+0500 |                             if item.include
+0501 |                             else None,
+0502 |                             "confirmed_currency": item.currency.upper()
+0503 |                             if item.include
+0504 |                             else None,
+0505 |                         },
+0506 |                     )
+0507 |                 )
+0508 |             if total <= 0 or len(currencies) != 1:
+0509 |                 raise HTTPException(
+0510 |                     422,
+0511 |                     "Include at least one payable document; all amounts must use the same currency.",
+0512 |                 )
+0513 |             if len({str(f.id) for f in payload.fields}) != len(payload.fields):
+0514 |                 raise HTTPException(422, "Duplicate corrected fields.")
+0515 |             for correction in payload.fields:
+0516 |                 if not correction.value.strip():
+0517 |                     raise HTTPException(422, "Corrected values cannot be blank.")
+0518 |                 field = field_ids.get(str(correction.id))
+0519 |                 if not field:
+0520 |                     raise HTTPException(
+0521 |                         422, "Corrected field does not belong to this claim."
+0522 |                     )
+0523 |                 updates.append(
+0524 |                     (
+0525 |                         field.reference,
+0526 |                         {
+0527 |                             "normalized_value": correction.value.strip(),
+0528 |                             "extraction_method": "human_corrected",
+0529 |                             "confidence": 0,
+0530 |                         },
+0531 |                     )
+0532 |                 )
+0533 |                 audit = self.db.collection("audit_events").document()
+0534 |                 transaction.set(
+0535 |                     audit,
+0536 |                     {
+0537 |                         "id": audit.id,
+0538 |                         "claim_id": claim_id,
+0539 |                         "actor_id": user.id,
+0540 |                         "event_type": "FIELD_CORRECTED",
+0541 |                         "created_at": now(),
+0542 |                         "metadata": {
+0543 |                             "previous_value": field.to_dict().get("normalized_value"),
+0544 |                             "corrected_value": correction.value.strip(),
+0545 |                         },
+0546 |                     },
+0547 |                 )
+0548 |             for target, update in updates:
+0549 |                 transaction.update(target, update)
+0550 |             transaction.update(
+0551 |                 ref,
+0552 |                 {
+0553 |                     "patient_name": payload.patient_name.strip(),
+0554 |                     "provider_name": payload.provider_name.strip(),
+0555 |                     "claimed_amount": str(total),
+0556 |                     "currency": next(iter(currencies)),
+0557 |                     "status": "REVIEW_REQUIRED",
+0558 |                     "submitted_at": now(),
+0559 |                 },
+0560 |             )
+0561 |             from .workflow import write_event
+0562 |
+0563 |             for fingerprint in fingerprints:
+0564 |                 transaction.set(
+0565 |                     fingerprint,
+0566 |                     {"claim_id": claim_id, "client_id": user.id, "created_at": now()},
+0567 |                 )
+0568 |
+0569 |             write_event(
+0570 |                 self.db,
+0571 |                 transaction,
+0572 |                 claim,
+0573 |                 user.id,
+0574 |                 "CLAIM_CONFIRMED",
+0575 |                 {"total": str(total), "disputed_document_ids": [target.id for target, update in updates if update.get('client_reported_incorrect_amount')]},
+0576 |                 watchers=watchers,
+0577 |             )
+0578 |             return "REVIEW_REQUIRED"
+0579 |
+0580 |         return await asyncio.to_thread(confirm, self.db.transaction())
 ```
 
 ## services/api/app/hardening.py
@@ -10475,9 +10478,9 @@ Symbols: Configuration/resource file.
 
 ## services/api/app/routers/auth.py
 
-169 lines. SHA-256: `ab11d2b2a731fabad6f87ee2ea236d65fd9aa2f8de23e6a9220549957f48e2e5`.
+176 lines. SHA-256: `b6c3d508c4f8694d3495664b5ec9a5986406dd8a9af89b4a9cf6e8efc13600b6`.
 
-Symbols: `firebase_request`: L21–L50; `session`: L54–L71; `login`: L76–L86; `refresh`: L91–L98; `signup`: L103–L132; `forgot_password`: L137–L149; `logout`: L154–L156; `send_verification`: L161–L169
+Symbols: `firebase_request`: L21–L50; `session`: L54–L76; `login`: L81–L91; `refresh`: L96–L103; `signup`: L108–L139; `forgot_password`: L144–L156; `logout`: L161–L163; `send_verification`: L168–L176
 
 ```python
 0001 | # File purpose: Handles client sign-up, sign-in, token refresh, sign-out, and account emails through Firebase.
@@ -10542,113 +10545,120 @@ Symbols: `firebase_request`: L21–L50; `session`: L54–L71; `login`: L76–L86
 0060 |     profile = await FirebaseGateway(request).ensure_profile(
 0061 |         uid, firebase_user.display_name, firebase_user.email or ""
 0062 |     )
-0063 |     profile = {**profile, "email_verified": firebase_user.email_verified}
-0064 |     if profile.get("status") != "active":
-0065 |         raise HTTPException(403, "This account is not active.")
-0066 |     return AuthSession(
-0067 |         access_token=token,
-0068 |         refresh_token=data.get("refreshToken") or data.get("refresh_token"),
-0069 |         expires_in=int(data.get("expiresIn") or data.get("expires_in", 3600)),
-0070 |         user=profile,
-0071 |     )
-0072 |
-0073 |
-0074 | # Check the email and password with Firebase and return the user's session.
-0075 | @router.post("/login", response_model=AuthSession)
-0076 | async def login(payload: LoginRequest, request: Request):
-0077 |     data = await firebase_request(
-0078 |         request,
-0079 |         "signInWithPassword",
-0080 |         {
-0081 |             "email": payload.email.strip().lower(),
-0082 |             "password": payload.password,
-0083 |             "returnSecureToken": True,
-0084 |         },
-0085 |     )
-0086 |     return await session(request, data)
-0087 |
-0088 |
-0089 | # Exchange a refresh token for a new signed-in session.
-0090 | @router.post("/refresh", response_model=AuthSession)
-0091 | async def refresh(payload: RefreshRequest, request: Request):
-0092 |     data = await firebase_request(
-0093 |         request,
-0094 |         "",
-0095 |         {"grant_type": "refresh_token", "refresh_token": payload.refresh_token},
-0096 |         refresh=True,
-0097 |     )
-0098 |     return await session(request, data)
-0099 |
-0100 |
-0101 | # Create a client account, save its profile, and request an email confirmation.
-0102 | @router.post("/signup")
-0103 | async def signup(payload: SignupRequest, request: Request):
-0104 |     data = await firebase_request(
-0105 |         request,
-0106 |         "signUp",
-0107 |         {
-0108 |             "email": payload.email.strip().lower(),
-0109 |             "password": payload.password,
-0110 |             "displayName": payload.display_name.strip(),
-0111 |             "returnSecureToken": True,
-0112 |         },
-0113 |     )
-0114 |     await FirebaseGateway(request).ensure_profile(
-0115 |         data["localId"],
-0116 |         payload.display_name.strip(),
-0117 |         payload.email.strip().lower(),
-0118 |         verification_required=True,
-0119 |     )
-0120 |     try:
-0121 |         await firebase_request(
-0122 |             request,
-0123 |             "sendOobCode",
-0124 |             {"requestType": "VERIFY_EMAIL", "idToken": data["idToken"]},
-0125 |         )
-0126 |     except HTTPException:
-0127 |         return {
-0128 |             "message": "Account created. You can sign in. The confirmation email could not be sent yet."
-0129 |         }
-0130 |     return {
-0131 |         "message": "Account created. Check your email for confirmation, then sign in."
-0132 |     }
-0133 |
-0134 |
-0135 | # Request a reset email without revealing whether an account exists.
-0136 | @router.post("/forgot-password")
-0137 | async def forgot_password(payload: EmailRequest, request: Request):
-0138 |     try:
-0139 |         await firebase_request(
-0140 |             request,
-0141 |             "sendOobCode",
-0142 |             {"requestType": "PASSWORD_RESET", "email": payload.email.strip().lower()},
-0143 |         )
-0144 |     except HTTPException as error:
-0145 |         if error.detail != "Invalid email or password.":
-0146 |             raise
-0147 |     return {
-0148 |         "message": "If an account exists, Firebase will email you a password reset link. Open it to choose a new password, then return here to sign in."
-0149 |     }
-0150 |
-0151 |
-0152 | # Revoke this user's refresh tokens so they cannot create new sessions.
-0153 | @router.post("/logout", status_code=204)
-0154 | async def logout(user: CurrentUser = Depends(get_current_user)):
-0155 |     await asyncio.to_thread(auth.revoke_refresh_tokens, user.id, app=firebase_app())
-0156 |     return Response(status_code=204)
+0063 |     profile = {
+0064 |         **profile,
+0065 |         "email_verified": firebase_user.email_verified,
+0066 |         "verification_required": bool(profile.get("verification_required"))
+0067 |         and get_settings().require_email_verification,
+0068 |     }
+0069 |     if profile.get("status") != "active":
+0070 |         raise HTTPException(403, "This account is not active.")
+0071 |     return AuthSession(
+0072 |         access_token=token,
+0073 |         refresh_token=data.get("refreshToken") or data.get("refresh_token"),
+0074 |         expires_in=int(data.get("expiresIn") or data.get("expires_in", 3600)),
+0075 |         user=profile,
+0076 |     )
+0077 |
+0078 |
+0079 | # Check the email and password with Firebase and return the user's session.
+0080 | @router.post("/login", response_model=AuthSession)
+0081 | async def login(payload: LoginRequest, request: Request):
+0082 |     data = await firebase_request(
+0083 |         request,
+0084 |         "signInWithPassword",
+0085 |         {
+0086 |             "email": payload.email.strip().lower(),
+0087 |             "password": payload.password,
+0088 |             "returnSecureToken": True,
+0089 |         },
+0090 |     )
+0091 |     return await session(request, data)
+0092 |
+0093 |
+0094 | # Exchange a refresh token for a new signed-in session.
+0095 | @router.post("/refresh", response_model=AuthSession)
+0096 | async def refresh(payload: RefreshRequest, request: Request):
+0097 |     data = await firebase_request(
+0098 |         request,
+0099 |         "",
+0100 |         {"grant_type": "refresh_token", "refresh_token": payload.refresh_token},
+0101 |         refresh=True,
+0102 |     )
+0103 |     return await session(request, data)
+0104 |
+0105 |
+0106 | # Create a client account, save its profile, and request an email confirmation.
+0107 | @router.post("/signup")
+0108 | async def signup(payload: SignupRequest, request: Request):
+0109 |     data = await firebase_request(
+0110 |         request,
+0111 |         "signUp",
+0112 |         {
+0113 |             "email": payload.email.strip().lower(),
+0114 |             "password": payload.password,
+0115 |             "displayName": payload.display_name.strip(),
+0116 |             "returnSecureToken": True,
+0117 |         },
+0118 |     )
+0119 |     await FirebaseGateway(request).ensure_profile(
+0120 |         data["localId"],
+0121 |         payload.display_name.strip(),
+0122 |         payload.email.strip().lower(),
+0123 |         verification_required=get_settings().require_email_verification,
+0124 |     )
+0125 |     if not get_settings().require_email_verification:
+0126 |         return {"message": "Account created. You can now sign in."}
+0127 |     try:
+0128 |         await firebase_request(
+0129 |             request,
+0130 |             "sendOobCode",
+0131 |             {"requestType": "VERIFY_EMAIL", "idToken": data["idToken"]},
+0132 |         )
+0133 |     except HTTPException:
+0134 |         return {
+0135 |             "message": "Account created. You can sign in. The confirmation email could not be sent yet."
+0136 |         }
+0137 |     return {
+0138 |         "message": "Account created. Check your email for confirmation, then sign in."
+0139 |     }
+0140 |
+0141 |
+0142 | # Request a reset email without revealing whether an account exists.
+0143 | @router.post("/forgot-password")
+0144 | async def forgot_password(payload: EmailRequest, request: Request):
+0145 |     try:
+0146 |         await firebase_request(
+0147 |             request,
+0148 |             "sendOobCode",
+0149 |             {"requestType": "PASSWORD_RESET", "email": payload.email.strip().lower()},
+0150 |         )
+0151 |     except HTTPException as error:
+0152 |         if error.detail != "Invalid email or password.":
+0153 |             raise
+0154 |     return {
+0155 |         "message": "If an account exists, Firebase will email you a password reset link. Open it to choose a new password, then return here to sign in."
+0156 |     }
 0157 |
 0158 |
-0159 | # Send an email confirmation unless this email is already verified.
-0160 | @router.post("/verification-email")
-0161 | async def send_verification(
-0162 |     request: Request, user: CurrentUser = Depends(get_current_user)
-0163 | ):
-0164 |     if user.profile.email_verified:
-0165 |         return {"message": "Your email is already verified."}
-0166 |     await firebase_request(
-0167 |         request, "sendOobCode", {"requestType": "VERIFY_EMAIL", "idToken": user.token}
-0168 |     )
-0169 |     return {"message": "Verification email sent. Check your inbox and spam folder."}
+0159 | # Revoke this user's refresh tokens so they cannot create new sessions.
+0160 | @router.post("/logout", status_code=204)
+0161 | async def logout(user: CurrentUser = Depends(get_current_user)):
+0162 |     await asyncio.to_thread(auth.revoke_refresh_tokens, user.id, app=firebase_app())
+0163 |     return Response(status_code=204)
+0164 |
+0165 |
+0166 | # Send an email confirmation unless this email is already verified.
+0167 | @router.post("/verification-email")
+0168 | async def send_verification(
+0169 |     request: Request, user: CurrentUser = Depends(get_current_user)
+0170 | ):
+0171 |     if user.profile.email_verified:
+0172 |         return {"message": "Your email is already verified."}
+0173 |     await firebase_request(
+0174 |         request, "sendOobCode", {"requestType": "VERIFY_EMAIL", "idToken": user.token}
+0175 |     )
+0176 |     return {"message": "Verification email sent. Check your inbox and spam folder."}
 ```
 
 ## services/api/app/routers/chat.py
@@ -12790,9 +12800,9 @@ Symbols: `Profile`: L17–L29; `LoginRequest`: L33–L35; `RefreshRequest`: L39�
 
 ## services/api/app/security.py
 
-69 lines. SHA-256: `5e177f45e818afa383abe04f30a24bd3e5f000671d8bb957fd937c4707b979a8`.
+73 lines. SHA-256: `bf26f4f655079444c923f9bcd8a577ea355c69382c651576476a052cd6926106`.
 
-Symbols: `CurrentUser`: L21–L25; `get_current_user`: L29–L69
+Symbols: `CurrentUser`: L22–L26; `get_current_user`: L30–L73
 
 ```python
 0001 | # File purpose: Verifies Firebase tokens and checks the signed-in account before protected requests.
@@ -12808,62 +12818,66 @@ Symbols: `CurrentUser`: L21–L25; `get_current_user`: L29–L69
 0011 |
 0012 | from .schemas import Profile
 0013 | from .firebase import FirebaseGateway, firebase_app
-0014 |
+0014 | from .config import get_settings
 0015 |
-0016 | bearer = HTTPBearer(auto_error=False)
-0017 |
+0016 |
+0017 | bearer = HTTPBearer(auto_error=False)
 0018 |
-0019 | # The verified user identity, token, and profile used during this request.
-0020 | @dataclass(frozen=True)
-0021 | class CurrentUser:
-0022 |     id: str
-0023 |     email: str | None
-0024 |     token: str
-0025 |     profile: Profile
-0026 |
+0019 |
+0020 | # The verified user identity, token, and profile used during this request.
+0021 | @dataclass(frozen=True)
+0022 | class CurrentUser:
+0023 |     id: str
+0024 |     email: str | None
+0025 |     token: str
+0026 |     profile: Profile
 0027 |
-0028 | # Verify the token and account status before allowing a protected API request.
-0029 | async def get_current_user(
-0030 |     request: Request,
-0031 |     credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
-0032 | ) -> CurrentUser:
-0033 |     if not credentials or credentials.scheme.lower() != "bearer":
-0034 |         raise HTTPException(
-0035 |             status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required."
-0036 |         )
-0037 |
-0038 |     try:
-0039 |         user = await asyncio.to_thread(
-0040 |             auth.verify_id_token,
-0041 |             credentials.credentials,
-0042 |             app=firebase_app(),
-0043 |             check_revoked=True,
-0044 |         )
-0045 |     except (auth.InvalidIdTokenError, auth.UserNotFoundError, ValueError):
-0046 |         raise HTTPException(401, "Your session has expired. Please sign in again.")
-0047 |     gateway = FirebaseGateway(request)
-0048 |     record = await gateway.profile(user["uid"])
-0049 |     if not record or record.get("status") != "active":
-0050 |         raise HTTPException(
-0051 |             status_code=status.HTTP_403_FORBIDDEN, detail="This account is not active."
-0052 |         )
-0053 |     profile = Profile(**record)
-0054 |     profile.email_verified = bool(user.get("email_verified", False))
-0055 |     if profile.must_change_password and request.url.path not in {
-0056 |         "/api/v1/profile",
-0057 |         "/api/v1/profile/password",
-0058 |         "/api/v1/profile/unlock",
-0059 |         "/api/v1/auth/logout",
-0060 |     }:
-0061 |         raise HTTPException(403, "Change your temporary password before continuing.")
-0062 |     current = CurrentUser(
-0063 |         id=user["uid"],
-0064 |         email=user.get("email"),
-0065 |         token=credentials.credentials,
-0066 |         profile=profile,
-0067 |     )
-0068 |     request.state.current_user = current
-0069 |     return current
+0028 |
+0029 | # Verify the token and account status before allowing a protected API request.
+0030 | async def get_current_user(
+0031 |     request: Request,
+0032 |     credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
+0033 | ) -> CurrentUser:
+0034 |     if not credentials or credentials.scheme.lower() != "bearer":
+0035 |         raise HTTPException(
+0036 |             status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required."
+0037 |         )
+0038 |
+0039 |     try:
+0040 |         user = await asyncio.to_thread(
+0041 |             auth.verify_id_token,
+0042 |             credentials.credentials,
+0043 |             app=firebase_app(),
+0044 |             check_revoked=True,
+0045 |         )
+0046 |     except (auth.InvalidIdTokenError, auth.UserNotFoundError, ValueError):
+0047 |         raise HTTPException(401, "Your session has expired. Please sign in again.")
+0048 |     gateway = FirebaseGateway(request)
+0049 |     record = await gateway.profile(user["uid"])
+0050 |     if not record or record.get("status") != "active":
+0051 |         raise HTTPException(
+0052 |             status_code=status.HTTP_403_FORBIDDEN, detail="This account is not active."
+0053 |         )
+0054 |     profile = Profile(**record)
+0055 |     profile.email_verified = bool(user.get("email_verified", False))
+0056 |     profile.verification_required = (
+0057 |         profile.verification_required and get_settings().require_email_verification
+0058 |     )
+0059 |     if profile.must_change_password and request.url.path not in {
+0060 |         "/api/v1/profile",
+0061 |         "/api/v1/profile/password",
+0062 |         "/api/v1/profile/unlock",
+0063 |         "/api/v1/auth/logout",
+0064 |     }:
+0065 |         raise HTTPException(403, "Change your temporary password before continuing.")
+0066 |     current = CurrentUser(
+0067 |         id=user["uid"],
+0068 |         email=user.get("email"),
+0069 |         token=credentials.credentials,
+0070 |         profile=profile,
+0071 |     )
+0072 |     request.state.current_user = current
+0073 |     return current
 ```
 
 ## services/api/app/serve.py
