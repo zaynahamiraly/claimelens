@@ -14,6 +14,9 @@ import 'claim_details_screen.dart';
 import 'help_screen.dart';
 import '../services/workspace_service.dart';
 
+// File transfer and server saving are different tasks; only transfer has a percentage.
+enum _UploadStage { preparing, sending, savingDocuments, savingDetails }
+
 // Defines the new claim screen used in this part of the app.
 class NewClaimScreen extends StatefulWidget {
   const NewClaimScreen({super.key});
@@ -32,6 +35,7 @@ class _NewClaimScreenState extends State<NewClaimScreen> {
       description = TextEditingController();
   DateTime? treatmentDate;
   double? progress;
+  _UploadStage uploadStage = _UploadStage.preparing;
   String? draftReference;
   final requestKey =
       List.generate(32, (_) => Random.secure().nextInt(16).toRadixString(16))
@@ -125,6 +129,10 @@ class _NewClaimScreenState extends State<NewClaimScreen> {
     setState(() {
       busy = true;
       error = null;
+      progress = null;
+      uploadStage = draftReference == null
+          ? _UploadStage.preparing
+          : _UploadStage.savingDetails;
     });
     try {
       final service = context.read<ClaimsProvider>().service;
@@ -134,11 +142,19 @@ class _NewClaimScreenState extends State<NewClaimScreen> {
         final claim = await service.create(documents, requestKey: requestKey,
             onSendProgress: (sent, total) {
           if (mounted) {
-            setState(() => progress = total > 0 ? sent / total : null);
+            setState(() {
+              // Sending all bytes does not mean the server has finished saving.
+              progress = total > 0 ? (sent / total).clamp(0.0, 1.0) : null;
+              uploadStage = total > 0 && sent >= total
+                  ? _UploadStage.savingDocuments
+                  : _UploadStage.sending;
+            });
           }
         });
         draftReference = claim.reference;
       }
+      if (!mounted) return;
+      setState(() => uploadStage = _UploadStage.savingDetails);
       await api.put<dynamic>('/claims/$draftReference/information', data: {
         'member_number': member.text.trim(),
         'policy_number': policy.text.trim(),
@@ -310,13 +326,28 @@ class _NewClaimScreenState extends State<NewClaimScreen> {
               Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   child: Column(children: [
-                    LinearProgressIndicator(value: progress),
+                    LinearProgressIndicator(
+                        value: uploadStage == _UploadStage.sending
+                            ? progress
+                            : null),
                     const SizedBox(height: 8),
-                    Text(progress == null
-                        ? 'Preparing upload…'
-                        : progress! < 1
-                            ? 'Uploading ${(progress! * 100).round()}%'
-                            : 'Saving your draft…')
+                    Text(switch (uploadStage) {
+                      _UploadStage.preparing => 'Preparing documents...',
+                      _UploadStage.sending => progress == null
+                          ? 'Uploading documents...'
+                          : 'Uploading documents ${(progress! * 100).floor()}%',
+                      _UploadStage.savingDocuments =>
+                        'Files sent. Saving your draft...',
+                      _UploadStage.savingDetails => 'Saving claim details...',
+                    }),
+                    const SizedBox(height: 6),
+                    Text(
+                      uploadStage == _UploadStage.savingDocuments ||
+                              uploadStage == _UploadStage.savingDetails
+                          ? 'Please keep this screen open while the server confirms your saved draft.'
+                          : 'Document reading starts after your draft is saved.',
+                      textAlign: TextAlign.center,
+                    ),
                   ])),
             const SizedBox(height: 12),
             OutlinedButton.icon(

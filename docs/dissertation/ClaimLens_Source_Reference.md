@@ -2,7 +2,7 @@
 
 Generated from the local working tree. This is an implementation reference, not evidence of production deployment.
 
-Parent Git revision: `1a1dfa954fa1f221d8d275189ab71b55db0f62af`. Working-tree changes may be newer; SHA-256 hashes below identify the exact files.
+Parent Git revision: `d904e9cc9616c77a928ef60049d13455cfa784dc`. Working-tree changes may be newer; SHA-256 hashes below identify the exact files.
 
 Read ClaimLens_Project_Portfolio.md first. Source lines are exact UTF-8 text, prefixed with line numbers. Private environment files, service-account keys, SDK client configuration, runtime data, uploads and test credentials are excluded. Use this reference to explain code; never infer unimplemented features from function names.
 
@@ -812,14 +812,14 @@ Symbols: `SelectedDocument`: L6
 
 ## mobile/claimlens_mobile/lib/models/user_profile.dart
 
-50 lines. SHA-256: `a4b185d6c1d88ab1b7a3fbbbe9c4715f7d057805ecad43fde5a43b0c76ad3002`.
+50 lines. SHA-256: `07f63b353ee5d78238082872049a4cdb097d211b921700b12dfc28d8e07ebc64`.
 
 Symbols: `UserProfile`: L3
 
 ```dart
 0001 | // File purpose: Reads the user's identity, role, account status, permissions, and preferences.
 0002 |
-0003 |   class UserProfile {
+0003 |    class UserProfile {
 0004 |   const UserProfile({
 0005 |     required this.id,
 0006 |     required this.displayName,
@@ -4591,9 +4591,9 @@ Symbols: `LoginScreen`: L14; `_LoginScreenState`: L21
 
 ## mobile/claimlens_mobile/lib/screens/new_claim_screen.dart
 
-329 lines. SHA-256: `c8fbbdaa953dae1ff133365a5e0dec140dc75e13c26fa416c13431d78fb0fb26`.
+360 lines. SHA-256: `b989259a48b1844ec918e23c73a4f590b4501812b9c66dea355db5f9fa5b4f29`.
 
-Symbols: `NewClaimScreen`: L18; `_NewClaimScreenState`: L25
+Symbols: `NewClaimScreen`: L21; `_NewClaimScreenState`: L28
 
 ```dart
 0001 | // File purpose: Collects claim details and files from the camera, photo library, or file picker.
@@ -4612,319 +4612,350 @@ Symbols: `NewClaimScreen`: L18; `_NewClaimScreenState`: L25
 0014 | import 'help_screen.dart';
 0015 | import '../services/workspace_service.dart';
 0016 |
-0017 | // Defines the new claim screen used in this part of the app.
-0018 | class NewClaimScreen extends StatefulWidget {
-0019 |   const NewClaimScreen({super.key});
-0020 |   @override
-0021 |   State<NewClaimScreen> createState() => _NewClaimScreenState();
-0022 | }
-0023 |
-0024 | // Keeps the changing values and actions for this screen or widget.
-0025 | class _NewClaimScreenState extends State<NewClaimScreen> {
-0026 |   final documents = <SelectedDocument>[];
-0027 |   final picker = ImagePicker();
-0028 |   bool busy = false;
-0029 |   String? error;
-0030 |   final member = TextEditingController(),
-0031 |       policy = TextEditingController(),
-0032 |       description = TextEditingController();
-0033 |   DateTime? treatmentDate;
-0034 |   double? progress;
-0035 |   String? draftReference;
-0036 |   final requestKey =
-0037 |       List.generate(32, (_) => Random.secure().nextInt(16).toRadixString(16))
-0038 |           .join();
-0039 |   // Release controllers, timers, or listeners owned by this screen when it closes.
-0040 |   @override
-0041 |   void dispose() {
-0042 |     member.dispose();
-0043 |     policy.dispose();
-0044 |     description.dispose();
-0045 |     super.dispose();
-0046 |   }
-0047 |
-0048 |   // Match the filename extension to an allowed document content type.
-0049 |   String _mime(String name) {
-0050 |     final lower = name.toLowerCase();
-0051 |     if (lower.endsWith('.pdf')) return 'application/pdf';
-0052 |     if (lower.endsWith('.docx')) {
-0053 |       return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-0054 |     }
-0055 |     if (lower.endsWith('.png')) return 'image/png';
-0056 |     return 'image/jpeg';
-0057 |   }
-0058 |
-0059 |   // Let the user select supported documents from the phone's files.
-0060 |   Future<void> _pickFiles() async {
-0061 |     final result = await FilePicker.platform.pickFiles(
-0062 |       allowMultiple: true,
-0063 |       withData: true,
-0064 |       type: FileType.custom,
-0065 |       allowedExtensions: ['pdf', 'docx', 'png', 'jpg', 'jpeg'],
-0066 |     );
-0067 |     if (result == null) return;
-0068 |     setState(() {
-0069 |       for (final file in result.files) {
-0070 |         if (file.bytes != null) {
-0071 |           documents.add(
-0072 |             SelectedDocument(
-0073 |               name: file.name,
-0074 |               mimeType: _mime(file.name),
-0075 |               bytes: file.bytes!,
-0076 |             ),
-0077 |           );
-0078 |         }
-0079 |       }
-0080 |     });
-0081 |   }
-0082 |
-0083 |   // Read camera or library images and prepare them as uploadable documents.
-0084 |   Future<void> _pickImages(ImageSource source) async {
-0085 |     final List<XFile> images;
-0086 |     if (source == ImageSource.gallery) {
-0087 |       images = await picker.pickMultiImage(
-0088 |           imageQuality: 90, maxWidth: 2500, maxHeight: 2500);
-0089 |     } else {
-0090 |       final image = await picker.pickImage(
-0091 |           source: source, imageQuality: 90, maxWidth: 2500, maxHeight: 2500);
-0092 |       images = image == null ? [] : [image];
-0093 |     }
-0094 |     final selected = <SelectedDocument>[];
-0095 |     for (final image in images) {
-0096 |       selected.add(
-0097 |         SelectedDocument(
-0098 |           name: image.name,
-0099 |           mimeType: _mime(image.name),
-0100 |           bytes: await image.readAsBytes(),
-0101 |         ),
-0102 |       );
-0103 |     }
-0104 |     setState(() => documents.addAll(selected));
-0105 |   }
-0106 |
-0107 |   // Validate the form, upload a draft, and optionally open OCR processing.
-0108 |   Future<void> _submit({bool extract = true}) async {
-0109 |     // Check the file count and size before sending anything to the server.
-0110 |     if (documents.isEmpty) {
-0111 |       setState(() => error = 'Add at least one claim document.');
-0112 |       return;
-0113 |     }
-0114 |     if (documents.length > 10) {
-0115 |       setState(() => error = 'A claim can contain up to 10 documents.');
+0017 | // File transfer and server saving are different tasks; only transfer has a percentage.
+0018 | enum _UploadStage { preparing, sending, savingDocuments, savingDetails }
+0019 |
+0020 | // Defines the new claim screen used in this part of the app.
+0021 | class NewClaimScreen extends StatefulWidget {
+0022 |   const NewClaimScreen({super.key});
+0023 |   @override
+0024 |   State<NewClaimScreen> createState() => _NewClaimScreenState();
+0025 | }
+0026 |
+0027 | // Keeps the changing values and actions for this screen or widget.
+0028 | class _NewClaimScreenState extends State<NewClaimScreen> {
+0029 |   final documents = <SelectedDocument>[];
+0030 |   final picker = ImagePicker();
+0031 |   bool busy = false;
+0032 |   String? error;
+0033 |   final member = TextEditingController(),
+0034 |       policy = TextEditingController(),
+0035 |       description = TextEditingController();
+0036 |   DateTime? treatmentDate;
+0037 |   double? progress;
+0038 |   _UploadStage uploadStage = _UploadStage.preparing;
+0039 |   String? draftReference;
+0040 |   final requestKey =
+0041 |       List.generate(32, (_) => Random.secure().nextInt(16).toRadixString(16))
+0042 |           .join();
+0043 |   // Release controllers, timers, or listeners owned by this screen when it closes.
+0044 |   @override
+0045 |   void dispose() {
+0046 |     member.dispose();
+0047 |     policy.dispose();
+0048 |     description.dispose();
+0049 |     super.dispose();
+0050 |   }
+0051 |
+0052 |   // Match the filename extension to an allowed document content type.
+0053 |   String _mime(String name) {
+0054 |     final lower = name.toLowerCase();
+0055 |     if (lower.endsWith('.pdf')) return 'application/pdf';
+0056 |     if (lower.endsWith('.docx')) {
+0057 |       return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+0058 |     }
+0059 |     if (lower.endsWith('.png')) return 'image/png';
+0060 |     return 'image/jpeg';
+0061 |   }
+0062 |
+0063 |   // Let the user select supported documents from the phone's files.
+0064 |   Future<void> _pickFiles() async {
+0065 |     final result = await FilePicker.platform.pickFiles(
+0066 |       allowMultiple: true,
+0067 |       withData: true,
+0068 |       type: FileType.custom,
+0069 |       allowedExtensions: ['pdf', 'docx', 'png', 'jpg', 'jpeg'],
+0070 |     );
+0071 |     if (result == null) return;
+0072 |     setState(() {
+0073 |       for (final file in result.files) {
+0074 |         if (file.bytes != null) {
+0075 |           documents.add(
+0076 |             SelectedDocument(
+0077 |               name: file.name,
+0078 |               mimeType: _mime(file.name),
+0079 |               bytes: file.bytes!,
+0080 |             ),
+0081 |           );
+0082 |         }
+0083 |       }
+0084 |     });
+0085 |   }
+0086 |
+0087 |   // Read camera or library images and prepare them as uploadable documents.
+0088 |   Future<void> _pickImages(ImageSource source) async {
+0089 |     final List<XFile> images;
+0090 |     if (source == ImageSource.gallery) {
+0091 |       images = await picker.pickMultiImage(
+0092 |           imageQuality: 90, maxWidth: 2500, maxHeight: 2500);
+0093 |     } else {
+0094 |       final image = await picker.pickImage(
+0095 |           source: source, imageQuality: 90, maxWidth: 2500, maxHeight: 2500);
+0096 |       images = image == null ? [] : [image];
+0097 |     }
+0098 |     final selected = <SelectedDocument>[];
+0099 |     for (final image in images) {
+0100 |       selected.add(
+0101 |         SelectedDocument(
+0102 |           name: image.name,
+0103 |           mimeType: _mime(image.name),
+0104 |           bytes: await image.readAsBytes(),
+0105 |         ),
+0106 |       );
+0107 |     }
+0108 |     setState(() => documents.addAll(selected));
+0109 |   }
+0110 |
+0111 |   // Validate the form, upload a draft, and optionally open OCR processing.
+0112 |   Future<void> _submit({bool extract = true}) async {
+0113 |     // Check the file count and size before sending anything to the server.
+0114 |     if (documents.isEmpty) {
+0115 |       setState(() => error = 'Add at least one claim document.');
 0116 |       return;
 0117 |     }
-0118 |     final oversized = documents
-0119 |         .where((document) => document.bytes.length > 10 * 1024 * 1024)
-0120 |         .toList();
-0121 |     if (oversized.isNotEmpty) {
-0122 |       setState(() => error = '${oversized.first.name} is larger than 10 MB.');
-0123 |       return;
-0124 |     }
-0125 |     setState(() {
-0126 |       busy = true;
-0127 |       error = null;
-0128 |     });
-0129 |     try {
-0130 |       final service = context.read<ClaimsProvider>().service;
-0131 |       final api = workspaceApi(context);
-0132 |       if (draftReference == null) {
-0133 |         // Keep the draft reference so a later retry can reuse this upload.
-0134 |         final claim = await service.create(documents, requestKey: requestKey,
-0135 |             onSendProgress: (sent, total) {
-0136 |           if (mounted) {
-0137 |             setState(() => progress = total > 0 ? sent / total : null);
-0138 |           }
-0139 |         });
-0140 |         draftReference = claim.reference;
-0141 |       }
-0142 |       await api.put<dynamic>('/claims/$draftReference/information', data: {
-0143 |         'member_number': member.text.trim(),
-0144 |         'policy_number': policy.text.trim(),
-0145 |         'description': description.text.trim(),
-0146 |         'treatment_date': treatmentDate?.toIso8601String().substring(0, 10)
-0147 |       });
-0148 |       if (!mounted) return;
-0149 |       // Continue to OCR, or show the saved draft when extraction was not requested.
-0150 |       Navigator.pushReplacement(
-0151 |         context,
-0152 |         MaterialPageRoute(
-0153 |           builder: (_) => extract
-0154 |               ? ProcessingScreen(reference: draftReference!)
-0155 |               : ClaimDetailsScreen(reference: draftReference!),
-0156 |         ),
-0157 |       );
-0158 |     } catch (exception) {
-0159 |       if (mounted) setState(() => error = readableApiError(exception));
-0160 |     } finally {
-0161 |       if (mounted) setState(() => busy = false);
-0162 |     }
-0163 |   }
-0164 |
-0165 |   // Build the visible layout from the current values and connect its user actions.
-0166 |   @override
-0167 |   Widget build(BuildContext context) => Scaffold(
-0168 |         appBar: AppBar(title: const Text('New claim')),
-0169 |         body: ListView(
-0170 |           padding: EdgeInsets.fromLTRB(
-0171 |               16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
-0172 |           children: [
-0173 |             Text(
-0174 |               'Upload every document for this claim',
-0175 |               style: Theme.of(
-0176 |                 context,
-0177 |               ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
-0178 |             ),
-0179 |             const SizedBox(height: 8),
-0180 |             const Text(
-0181 |               'Add invoices, receipts, pharmacy documents, medical certificates, memos, claim forms, or other supporting evidence. OCR will propose values; you will confirm them before submission.',
-0182 |             ),
-0183 |             const SizedBox(height: 20),
-0184 |             TextField(
-0185 |                 controller: member,
-0186 |                 decoration: const InputDecoration(
-0187 |                     labelText: 'Member number (if applicable)')),
-0188 |             const SizedBox(height: 14),
-0189 |             TextField(
-0190 |                 controller: policy,
-0191 |                 decoration: const InputDecoration(
-0192 |                     labelText: 'Policy number (if applicable)')),
-0193 |             const SizedBox(height: 14),
-0194 |             ListTile(
-0195 |                 contentPadding: EdgeInsets.zero,
-0196 |                 leading: const Icon(Icons.calendar_today_outlined),
-0197 |                 title: const Text('Treatment date'),
-0198 |                 subtitle: Text(treatmentDate == null
-0199 |                     ? 'Choose a date'
-0200 |                     : treatmentDate!.toIso8601String().substring(0, 10)),
-0201 |                 trailing: const Icon(Icons.chevron_right),
-0202 |                 onTap: busy
-0203 |                     ? null
-0204 |                     : () async {
-0205 |                         final chosen = await showDatePicker(
-0206 |                             context: context,
-0207 |                             firstDate: DateTime(2000),
-0208 |                             lastDate: DateTime.now(),
-0209 |                             initialDate: treatmentDate ?? DateTime.now());
-0210 |                         if (chosen != null && mounted) {
-0211 |                           setState(() => treatmentDate = chosen);
-0212 |                         }
-0213 |                       }),
-0214 |             const SizedBox(height: 14),
-0215 |             TextField(
-0216 |                 controller: description,
-0217 |                 maxLines: 3,
-0218 |                 maxLength: 2000,
-0219 |                 decoration: const InputDecoration(
-0220 |                     labelText: 'What is this claim for?',
-0221 |                     alignLabelWithHint: true)),
-0222 |             TextButton.icon(
-0223 |                 onPressed: () => Navigator.push(context,
-0224 |                     MaterialPageRoute(builder: (_) => const HelpScreen())),
-0225 |                 icon: const Icon(Icons.checklist),
-0226 |                 label: const Text('View document requirements')),
-0227 |             const SizedBox(height: 20),
-0228 |             Wrap(spacing: 8, runSpacing: 8, children: [
-0229 |               OutlinedButton.icon(
-0230 |                   onPressed:
-0231 |                       busy ? null : () => _pickImages(ImageSource.camera),
-0232 |                   icon: const Icon(Icons.camera_alt_outlined),
-0233 |                   label: const Text('Camera')),
-0234 |               OutlinedButton.icon(
-0235 |                   onPressed:
-0236 |                       busy ? null : () => _pickImages(ImageSource.gallery),
-0237 |                   icon: const Icon(Icons.photo_library_outlined),
-0238 |                   label: const Text('Gallery')),
-0239 |             ]),
-0240 |             const SizedBox(height: 8),
-0241 |             OutlinedButton.icon(
-0242 |               onPressed: busy ? null : _pickFiles,
-0243 |               icon: const Icon(Icons.attach_file),
-0244 |               label: const Padding(
-0245 |                 padding: EdgeInsets.symmetric(vertical: 12),
-0246 |                 child: Text('PDF, Word, or image files'),
-0247 |               ),
-0248 |             ),
-0249 |             const SizedBox(height: 20),
-0250 |             Text(
-0251 |               '${documents.length} document${documents.length == 1 ? '' : 's'} selected',
-0252 |               style: Theme.of(
-0253 |                 context,
-0254 |               ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-0255 |             ),
+0118 |     if (documents.length > 10) {
+0119 |       setState(() => error = 'A claim can contain up to 10 documents.');
+0120 |       return;
+0121 |     }
+0122 |     final oversized = documents
+0123 |         .where((document) => document.bytes.length > 10 * 1024 * 1024)
+0124 |         .toList();
+0125 |     if (oversized.isNotEmpty) {
+0126 |       setState(() => error = '${oversized.first.name} is larger than 10 MB.');
+0127 |       return;
+0128 |     }
+0129 |     setState(() {
+0130 |       busy = true;
+0131 |       error = null;
+0132 |       progress = null;
+0133 |       uploadStage = draftReference == null
+0134 |           ? _UploadStage.preparing
+0135 |           : _UploadStage.savingDetails;
+0136 |     });
+0137 |     try {
+0138 |       final service = context.read<ClaimsProvider>().service;
+0139 |       final api = workspaceApi(context);
+0140 |       if (draftReference == null) {
+0141 |         // Keep the draft reference so a later retry can reuse this upload.
+0142 |         final claim = await service.create(documents, requestKey: requestKey,
+0143 |             onSendProgress: (sent, total) {
+0144 |           if (mounted) {
+0145 |             setState(() {
+0146 |               // Sending all bytes does not mean the server has finished saving.
+0147 |               progress = total > 0 ? (sent / total).clamp(0.0, 1.0) : null;
+0148 |               uploadStage = total > 0 && sent >= total
+0149 |                   ? _UploadStage.savingDocuments
+0150 |                   : _UploadStage.sending;
+0151 |             });
+0152 |           }
+0153 |         });
+0154 |         draftReference = claim.reference;
+0155 |       }
+0156 |       if (!mounted) return;
+0157 |       setState(() => uploadStage = _UploadStage.savingDetails);
+0158 |       await api.put<dynamic>('/claims/$draftReference/information', data: {
+0159 |         'member_number': member.text.trim(),
+0160 |         'policy_number': policy.text.trim(),
+0161 |         'description': description.text.trim(),
+0162 |         'treatment_date': treatmentDate?.toIso8601String().substring(0, 10)
+0163 |       });
+0164 |       if (!mounted) return;
+0165 |       // Continue to OCR, or show the saved draft when extraction was not requested.
+0166 |       Navigator.pushReplacement(
+0167 |         context,
+0168 |         MaterialPageRoute(
+0169 |           builder: (_) => extract
+0170 |               ? ProcessingScreen(reference: draftReference!)
+0171 |               : ClaimDetailsScreen(reference: draftReference!),
+0172 |         ),
+0173 |       );
+0174 |     } catch (exception) {
+0175 |       if (mounted) setState(() => error = readableApiError(exception));
+0176 |     } finally {
+0177 |       if (mounted) setState(() => busy = false);
+0178 |     }
+0179 |   }
+0180 |
+0181 |   // Build the visible layout from the current values and connect its user actions.
+0182 |   @override
+0183 |   Widget build(BuildContext context) => Scaffold(
+0184 |         appBar: AppBar(title: const Text('New claim')),
+0185 |         body: ListView(
+0186 |           padding: EdgeInsets.fromLTRB(
+0187 |               16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
+0188 |           children: [
+0189 |             Text(
+0190 |               'Upload every document for this claim',
+0191 |               style: Theme.of(
+0192 |                 context,
+0193 |               ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
+0194 |             ),
+0195 |             const SizedBox(height: 8),
+0196 |             const Text(
+0197 |               'Add invoices, receipts, pharmacy documents, medical certificates, memos, claim forms, or other supporting evidence. OCR will propose values; you will confirm them before submission.',
+0198 |             ),
+0199 |             const SizedBox(height: 20),
+0200 |             TextField(
+0201 |                 controller: member,
+0202 |                 decoration: const InputDecoration(
+0203 |                     labelText: 'Member number (if applicable)')),
+0204 |             const SizedBox(height: 14),
+0205 |             TextField(
+0206 |                 controller: policy,
+0207 |                 decoration: const InputDecoration(
+0208 |                     labelText: 'Policy number (if applicable)')),
+0209 |             const SizedBox(height: 14),
+0210 |             ListTile(
+0211 |                 contentPadding: EdgeInsets.zero,
+0212 |                 leading: const Icon(Icons.calendar_today_outlined),
+0213 |                 title: const Text('Treatment date'),
+0214 |                 subtitle: Text(treatmentDate == null
+0215 |                     ? 'Choose a date'
+0216 |                     : treatmentDate!.toIso8601String().substring(0, 10)),
+0217 |                 trailing: const Icon(Icons.chevron_right),
+0218 |                 onTap: busy
+0219 |                     ? null
+0220 |                     : () async {
+0221 |                         final chosen = await showDatePicker(
+0222 |                             context: context,
+0223 |                             firstDate: DateTime(2000),
+0224 |                             lastDate: DateTime.now(),
+0225 |                             initialDate: treatmentDate ?? DateTime.now());
+0226 |                         if (chosen != null && mounted) {
+0227 |                           setState(() => treatmentDate = chosen);
+0228 |                         }
+0229 |                       }),
+0230 |             const SizedBox(height: 14),
+0231 |             TextField(
+0232 |                 controller: description,
+0233 |                 maxLines: 3,
+0234 |                 maxLength: 2000,
+0235 |                 decoration: const InputDecoration(
+0236 |                     labelText: 'What is this claim for?',
+0237 |                     alignLabelWithHint: true)),
+0238 |             TextButton.icon(
+0239 |                 onPressed: () => Navigator.push(context,
+0240 |                     MaterialPageRoute(builder: (_) => const HelpScreen())),
+0241 |                 icon: const Icon(Icons.checklist),
+0242 |                 label: const Text('View document requirements')),
+0243 |             const SizedBox(height: 20),
+0244 |             Wrap(spacing: 8, runSpacing: 8, children: [
+0245 |               OutlinedButton.icon(
+0246 |                   onPressed:
+0247 |                       busy ? null : () => _pickImages(ImageSource.camera),
+0248 |                   icon: const Icon(Icons.camera_alt_outlined),
+0249 |                   label: const Text('Camera')),
+0250 |               OutlinedButton.icon(
+0251 |                   onPressed:
+0252 |                       busy ? null : () => _pickImages(ImageSource.gallery),
+0253 |                   icon: const Icon(Icons.photo_library_outlined),
+0254 |                   label: const Text('Gallery')),
+0255 |             ]),
 0256 |             const SizedBox(height: 8),
-0257 |             if (documents.isEmpty)
-0258 |               const Card(
-0259 |                 child: Padding(
-0260 |                   padding: EdgeInsets.all(20),
-0261 |                   child: Text('No documents selected yet.'),
-0262 |                 ),
+0257 |             OutlinedButton.icon(
+0258 |               onPressed: busy ? null : _pickFiles,
+0259 |               icon: const Icon(Icons.attach_file),
+0260 |               label: const Padding(
+0261 |                 padding: EdgeInsets.symmetric(vertical: 12),
+0262 |                 child: Text('PDF, Word, or image files'),
 0263 |               ),
-0264 |             ...documents.asMap().entries.map(
-0265 |                   (entry) => Card(
-0266 |                     margin: const EdgeInsets.only(bottom: 8),
-0267 |                     child: ListTile(
-0268 |                       leading: const Icon(Icons.description_outlined),
-0269 |                       title: Text(
-0270 |                         entry.value.name,
-0271 |                         maxLines: 2,
-0272 |                         overflow: TextOverflow.ellipsis,
-0273 |                       ),
-0274 |                       subtitle: Text(
-0275 |                         '${(entry.value.bytes.length / 1024).toStringAsFixed(0)} KB',
-0276 |                       ),
-0277 |                       trailing: IconButton(
-0278 |                         onPressed: busy
-0279 |                             ? null
-0280 |                             : () =>
-0281 |                                 setState(() => documents.removeAt(entry.key)),
-0282 |                         icon: const Icon(Icons.close),
-0283 |                       ),
-0284 |                     ),
-0285 |                   ),
-0286 |                 ),
-0287 |             if (error != null)
-0288 |               Padding(
-0289 |                 padding: const EdgeInsets.symmetric(vertical: 8),
-0290 |                 child: Text(
-0291 |                   error!,
-0292 |                   style: TextStyle(color: Theme.of(context).colorScheme.error),
-0293 |                 ),
-0294 |               ),
-0295 |             const SizedBox(height: 12),
-0296 |             FilledButton.icon(
-0297 |               onPressed: busy ? null : () => _submit(),
-0298 |               icon: busy
-0299 |                   ? const SizedBox.square(
-0300 |                       dimension: 18,
-0301 |                       child: CircularProgressIndicator(strokeWidth: 2),
-0302 |                     )
-0303 |                   : const Icon(Icons.cloud_upload_outlined),
-0304 |               label: const Padding(
-0305 |                 padding: EdgeInsets.symmetric(vertical: 14),
-0306 |                 child: Text('Upload and extract'),
-0307 |               ),
-0308 |             ),
-0309 |             if (busy)
-0310 |               Padding(
-0311 |                   padding: const EdgeInsets.symmetric(vertical: 12),
-0312 |                   child: Column(children: [
-0313 |                     LinearProgressIndicator(value: progress),
-0314 |                     const SizedBox(height: 8),
-0315 |                     Text(progress == null
-0316 |                         ? 'Preparing upload…'
-0317 |                         : progress! < 1
-0318 |                             ? 'Uploading ${(progress! * 100).round()}%'
-0319 |                             : 'Saving your draft…')
-0320 |                   ])),
-0321 |             const SizedBox(height: 12),
-0322 |             OutlinedButton.icon(
-0323 |                 onPressed: busy ? null : () => _submit(extract: false),
-0324 |                 icon: const Icon(Icons.save_outlined),
-0325 |                 label: const Text('Save draft for later')),
-0326 |           ],
-0327 |         ),
-0328 |       );
-0329 | }
+0264 |             ),
+0265 |             const SizedBox(height: 20),
+0266 |             Text(
+0267 |               '${documents.length} document${documents.length == 1 ? '' : 's'} selected',
+0268 |               style: Theme.of(
+0269 |                 context,
+0270 |               ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+0271 |             ),
+0272 |             const SizedBox(height: 8),
+0273 |             if (documents.isEmpty)
+0274 |               const Card(
+0275 |                 child: Padding(
+0276 |                   padding: EdgeInsets.all(20),
+0277 |                   child: Text('No documents selected yet.'),
+0278 |                 ),
+0279 |               ),
+0280 |             ...documents.asMap().entries.map(
+0281 |                   (entry) => Card(
+0282 |                     margin: const EdgeInsets.only(bottom: 8),
+0283 |                     child: ListTile(
+0284 |                       leading: const Icon(Icons.description_outlined),
+0285 |                       title: Text(
+0286 |                         entry.value.name,
+0287 |                         maxLines: 2,
+0288 |                         overflow: TextOverflow.ellipsis,
+0289 |                       ),
+0290 |                       subtitle: Text(
+0291 |                         '${(entry.value.bytes.length / 1024).toStringAsFixed(0)} KB',
+0292 |                       ),
+0293 |                       trailing: IconButton(
+0294 |                         onPressed: busy
+0295 |                             ? null
+0296 |                             : () =>
+0297 |                                 setState(() => documents.removeAt(entry.key)),
+0298 |                         icon: const Icon(Icons.close),
+0299 |                       ),
+0300 |                     ),
+0301 |                   ),
+0302 |                 ),
+0303 |             if (error != null)
+0304 |               Padding(
+0305 |                 padding: const EdgeInsets.symmetric(vertical: 8),
+0306 |                 child: Text(
+0307 |                   error!,
+0308 |                   style: TextStyle(color: Theme.of(context).colorScheme.error),
+0309 |                 ),
+0310 |               ),
+0311 |             const SizedBox(height: 12),
+0312 |             FilledButton.icon(
+0313 |               onPressed: busy ? null : () => _submit(),
+0314 |               icon: busy
+0315 |                   ? const SizedBox.square(
+0316 |                       dimension: 18,
+0317 |                       child: CircularProgressIndicator(strokeWidth: 2),
+0318 |                     )
+0319 |                   : const Icon(Icons.cloud_upload_outlined),
+0320 |               label: const Padding(
+0321 |                 padding: EdgeInsets.symmetric(vertical: 14),
+0322 |                 child: Text('Upload and extract'),
+0323 |               ),
+0324 |             ),
+0325 |             if (busy)
+0326 |               Padding(
+0327 |                   padding: const EdgeInsets.symmetric(vertical: 12),
+0328 |                   child: Column(children: [
+0329 |                     LinearProgressIndicator(
+0330 |                         value: uploadStage == _UploadStage.sending
+0331 |                             ? progress
+0332 |                             : null),
+0333 |                     const SizedBox(height: 8),
+0334 |                     Text(switch (uploadStage) {
+0335 |                       _UploadStage.preparing => 'Preparing documents...',
+0336 |                       _UploadStage.sending => progress == null
+0337 |                           ? 'Uploading documents...'
+0338 |                           : 'Uploading documents ${(progress! * 100).floor()}%',
+0339 |                       _UploadStage.savingDocuments =>
+0340 |                         'Files sent. Saving your draft...',
+0341 |                       _UploadStage.savingDetails => 'Saving claim details...',
+0342 |                     }),
+0343 |                     const SizedBox(height: 6),
+0344 |                     Text(
+0345 |                       uploadStage == _UploadStage.savingDocuments ||
+0346 |                               uploadStage == _UploadStage.savingDetails
+0347 |                           ? 'Please keep this screen open while the server confirms your saved draft.'
+0348 |                           : 'Document reading starts after your draft is saved.',
+0349 |                       textAlign: TextAlign.center,
+0350 |                     ),
+0351 |                   ])),
+0352 |             const SizedBox(height: 12),
+0353 |             OutlinedButton.icon(
+0354 |                 onPressed: busy ? null : () => _submit(extract: false),
+0355 |                 icon: const Icon(Icons.save_outlined),
+0356 |                 label: const Text('Save draft for later')),
+0357 |           ],
+0358 |         ),
+0359 |       );
+0360 | }
 ```
 
 ## mobile/claimlens_mobile/lib/screens/password_recovery_screen.dart
@@ -8775,9 +8806,9 @@ Symbols: `TextDocument`: L13–L17; `ExtractedValue`: L22–L29; `classify_docum
 
 ## services/api/app/firebase.py
 
-527 lines. SHA-256: `bc3ac7d9f6eac819dff964ebeb968b69e13e9592e0bd09d0cf3f2151115ccdab`.
+579 lines. SHA-256: `b7f161aa5191bb7ce0cb952deeb93ba196aaec7800013eab20b7b4252a197df8`.
 
-Symbols: `firebase_app`: L25–L34; `now`: L38–L39; `can_access_claim`: L43–L53; `FirebaseGateway`: L57–L527; `__init__`: L59–L63; `_user`: L66–L69; `profile`: L72–L76; `ensure_profile`: L79–L102; `records`: L105–L265; `upload`: L268–L271; `download`: L274–L275; `delete_objects`: L278–L282; `signed_url`: L285–L287; `acquire_processing`: L290–L307; `reserve_draft_deletion`: L310–L322; `confirm`: L325–L527; `ensure`: L86–L100; `run`: L125–L263; `acquire`: L296–L305; `reserve`: L315–L321; `confirm`: L336–L525
+Symbols: `firebase_app`: L25–L34; `now`: L38–L39; `can_access_claim`: L43–L53; `FirebaseGateway`: L57–L579; `__init__`: L59–L63; `_user`: L66–L69; `profile`: L72–L76; `ensure_profile`: L79–L102; `records`: L105–L265; `complete_upload`: L268–L317; `upload`: L320–L323; `download`: L326–L327; `delete_objects`: L330–L334; `signed_url`: L337–L339; `acquire_processing`: L342–L359; `reserve_draft_deletion`: L362–L374; `confirm`: L377–L579; `ensure`: L86–L100; `run`: L125–L263; `save`: L291–L314; `acquire`: L348–L357; `reserve`: L367–L373; `confirm`: L388–L577
 
 ```python
 0001 | # File purpose: Connects to Firebase and reads or updates Firestore records with claim access checks.
@@ -9046,267 +9077,319 @@ Symbols: `firebase_app`: L25–L34; `now`: L38–L39; `can_access_claim`: L43–
 0264 |
 0265 |         return await asyncio.to_thread(run)
 0266 |
-0267 |     # Save document bytes and their metadata in the configured document store.
-0268 |     async def upload(self, path, content, content_type):
-0269 |         if not path.startswith(self._user().id + "/"):
-0270 |             raise HTTPException(403, "Invalid document path.")
-0271 |         await asyncio.to_thread(document_store().upload, path, content, content_type)
-0272 |
-0273 |     # Read a stored document through the shared document store.
-0274 |     async def download(self, path):
-0275 |         return await asyncio.to_thread(document_store().download, path)
-0276 |
-0277 |     # Remove the stored files listed by their object paths.
-0278 |     async def delete_objects(self, paths):
-0279 |         for path in paths:
-0280 |             if not path.startswith(self._user().id + "/"):
-0281 |                 raise HTTPException(403, "Invalid document path.")
-0282 |             await asyncio.to_thread(document_store().delete, path)
-0283 |
-0284 |     # Create a temporary download link for a stored document.
-0285 |     async def signed_url(self, path, expires_in=300):
-0286 |         # Called only after the claim route has authorized access to its documents.
-0287 |         return await asyncio.to_thread(document_store().signed_url, path, expires_in)
-0288 |
-0289 |     # Reserve a claim for OCR so two requests do not process it at once.
-0290 |     async def acquire_processing(self, claim_id):
-0291 |         user = self._user()
-0292 |         ref = self.db.collection("claims").document(claim_id)
-0293 |
-0294 |         # Reserve processing only if the claim is still in an eligible stage.
-0295 |         @firestore.transactional
-0296 |         def acquire(transaction):
-0297 |             snapshot = ref.get(transaction=transaction)
-0298 |             claim = snapshot.to_dict() if snapshot.exists else None
-0299 |             if not claim or not can_access_claim(user, claim):
-0300 |                 raise HTTPException(404, "Claim not found.")
-0301 |             if claim["status"] not in {"UPLOADED", "PROCESSING_FAILED"}:
-0302 |                 raise HTTPException(409, "This claim is not available for processing.")
-0303 |             if claim.get("upload_complete") is False:
-0304 |                 raise HTTPException(409, "The document upload has not finished.")
-0305 |             transaction.update(ref, {"status": "PROCESSING"})
-0306 |
-0307 |         await asyncio.to_thread(acquire, self.db.transaction())
-0308 |
-0309 |     # Reserve an editable draft before deleting its files and records.
-0310 |     async def reserve_draft_deletion(self, claim_id):
-0311 |         user = self._user()
-0312 |         ref = self.db.collection('claims').document(claim_id)
-0313 |         # Reserve draft deletion only if its state still allows removal.
-0314 |         @firestore.transactional
-0315 |         def reserve(transaction):
-0316 |             snapshot = ref.get(transaction=transaction)
-0317 |             claim = snapshot.to_dict() if snapshot.exists else {}
-0318 |             if user.profile.role != 'client' or claim.get('client_id') != user.id or claim.get('status') not in {'UPLOADED', 'PROCESSING_FAILED'} or claim.get('submitted_at') or claim.get('needs_reconfirmation'):
-0319 |                 raise HTTPException(409, 'This draft is no longer available for deletion.')
-0320 |             transaction.update(ref, {'status': 'DELETING'})
-0321 |             return claim['status']
-0322 |         return await asyncio.to_thread(reserve, self.db.transaction())
-0323 |
-0324 |     # Check document ownership and chosen amounts before saving the confirmed claim.
-0325 |     async def confirm(self, claim_id, payload):
-0326 |         user = self._user()
-0327 |         if user.profile.verification_required and not user.profile.email_verified:
-0328 |             raise HTTPException(403, "Verify your email before submitting a claim.")
-0329 |         from .routers.claim_tools import business_settings
-0330 |
-0331 |         policy = await business_settings(self)
-0332 |         ref = self.db.collection("claims").document(claim_id)
-0333 |
-0334 |         # Check document ownership and chosen amounts before saving the confirmed claim.
-0335 |         @firestore.transactional
-0336 |         def confirm(transaction):
-0337 |             snapshot = ref.get(transaction=transaction)
-0338 |             claim = snapshot.to_dict() if snapshot.exists else None
-0339 |             if (
-0340 |                 not claim
-0341 |                 or claim.get("client_id") != user.id
-0342 |                 or user.profile.role != "client"
-0343 |             ):
-0344 |                 raise HTTPException(403, "Only the claim owner can confirm this draft.")
-0345 |             if claim['status'] not in {'UPLOADED', 'PROCESSING_FAILED'} or claim.get('needs_reconfirmation') or claim.get('submitted_at'):
-0346 |                 raise HTTPException(
-0347 |                     409, "This claim has already been submitted or is processing."
-0348 |                 )
-0349 |             if claim.get("upload_complete") is False:
-0350 |                 raise HTTPException(409, "Wait for all documents to finish uploading.")
-0351 |             docs = list(
-0352 |                 self.db.collection("claim_documents")
-0353 |                 .where(filter=FieldFilter("claim_id", "==", claim_id))
-0354 |                 .stream(transaction=transaction)
-0355 |             )
-0356 |             fields = list(
-0357 |                 self.db.collection("claim_extracted_fields")
-0358 |                 .where(filter=FieldFilter("claim_id", "==", claim_id))
-0359 |                 .stream(transaction=transaction)
-0360 |             )
-0361 |             watchers = [
-0362 |                 snapshot.id
-0363 |                 for snapshot in self.db.collection("profiles")
-0364 |                 .where(
-0365 |                     filter=FieldFilter(
-0366 |                         "role", "in", ["claims_officer", "supervisor", "administrator"]
-0367 |                     )
-0368 |                 )
-0369 |                 .stream(transaction=transaction)
-0370 |                 if snapshot.to_dict().get("status") == "active"
-0371 |             ]
-0372 |             by_id = {d.id: d for d in docs}
-0373 |             information = claim.get("information") or {}
-0374 |             if (
-0375 |                 policy["require_member_number"]
-0376 |                 and not information.get("member_number", "").strip()
-0377 |             ):
-0378 |                 raise HTTPException(422, "Add your member number before submission.")
-0379 |             if (
-0380 |                 policy["require_policy_number"]
-0381 |                 and not information.get("policy_number", "").strip()
-0382 |             ):
-0383 |                 raise HTTPException(422, "Add your policy number before submission.")
-0384 |             fingerprints = []
-0385 |             import hashlib
-0386 |
-0387 |             for item in payload.documents:
-0388 |                 original = by_id.get(item.id)
-0389 |                 content_hash = (
-0390 |                     original.to_dict().get("content_sha256") if original else None
-0391 |                 )
-0392 |                 if item.include and content_hash:
-0393 |                     fingerprint = self.db.collection("document_fingerprints").document(
-0394 |                         hashlib.sha256(
-0395 |                             (user.id + ":" + content_hash).encode()
-0396 |                         ).hexdigest()
-0397 |                     )
-0398 |                     previous = fingerprint.get(transaction=transaction)
-0399 |                     if (
-0400 |                         previous.exists
-0401 |                         and previous.to_dict().get("claim_id") != claim_id
-0402 |                     ):
-0403 |                         raise HTTPException(
-0404 |                             409,
-0405 |                             "This payable document was already submitted. Check your existing claims or request an appeal.",
-0406 |                         )
-0407 |                     fingerprints.append(fingerprint)
-0408 |             field_ids = {d.id: d for d in fields}
-0409 |             if len({d.id for d in payload.documents}) != len(payload.documents) or set(
-0410 |                 by_id
-0411 |             ) != {d.id for d in payload.documents}:
-0412 |                 raise HTTPException(422, "Confirm each document exactly once.")
-0413 |             updates = []
-0414 |             total = Decimal("0")
-0415 |             currencies = set()
-0416 |             for item in payload.documents:
-0417 |                 source = by_id[item.id].to_dict()
-0418 |                 extracted = source.get('extracted_amount')
-0419 |                 disputed = bool(item.include and extracted is not None and
-0420 |                                 item.amount != Decimal(str(extracted)))
-0421 |                 if item.include:
-0422 |                     original = by_id[item.id].to_dict()
-0423 |                     if (
-0424 |                         original.get("duplicate_of")
-0425 |                         or item.amount is None
-0426 |                         or item.amount <= 0
-0427 |                         or item.amount.as_tuple().exponent < -2
-0428 |                         or not item.currency
-0429 |                         or len(item.currency) != 3
-0430 |                         or item.currency.upper() not in policy["allowed_currencies"]
-0431 |                     ):
-0432 |                         raise HTTPException(
-0433 |                             422,
-0434 |                             "Included documents need a positive amount, a three-letter currency, and must not be duplicates.",
-0435 |                         )
-0436 |                     total += item.amount
-0437 |                     currencies.add(item.currency.upper())
-0438 |                 updates.append(
-0439 |                     (
-0440 |                         by_id[item.id].reference,
-0441 |                         {
-0442 |                             "include_in_total": item.include,
-0443 |                             "client_proposed_amount": str(item.amount) if item.include else None,
-0444 |                             "client_proposed_currency": item.currency.upper() if item.include else None,
-0445 |                             "client_reported_incorrect_amount": disputed,
-0446 |                             "confirmed_amount": str(item.amount)
-0447 |                             if item.include
-0448 |                             else None,
-0449 |                             "confirmed_currency": item.currency.upper()
-0450 |                             if item.include
-0451 |                             else None,
-0452 |                         },
-0453 |                     )
-0454 |                 )
-0455 |             if total <= 0 or len(currencies) != 1:
-0456 |                 raise HTTPException(
-0457 |                     422,
-0458 |                     "Include at least one payable document; all amounts must use the same currency.",
-0459 |                 )
-0460 |             if len({str(f.id) for f in payload.fields}) != len(payload.fields):
-0461 |                 raise HTTPException(422, "Duplicate corrected fields.")
-0462 |             for correction in payload.fields:
-0463 |                 if not correction.value.strip():
-0464 |                     raise HTTPException(422, "Corrected values cannot be blank.")
-0465 |                 field = field_ids.get(str(correction.id))
-0466 |                 if not field:
-0467 |                     raise HTTPException(
-0468 |                         422, "Corrected field does not belong to this claim."
-0469 |                     )
-0470 |                 updates.append(
-0471 |                     (
-0472 |                         field.reference,
-0473 |                         {
-0474 |                             "normalized_value": correction.value.strip(),
-0475 |                             "extraction_method": "human_corrected",
-0476 |                             "confidence": 0,
-0477 |                         },
-0478 |                     )
-0479 |                 )
-0480 |                 audit = self.db.collection("audit_events").document()
-0481 |                 transaction.set(
-0482 |                     audit,
-0483 |                     {
-0484 |                         "id": audit.id,
-0485 |                         "claim_id": claim_id,
-0486 |                         "actor_id": user.id,
-0487 |                         "event_type": "FIELD_CORRECTED",
-0488 |                         "created_at": now(),
-0489 |                         "metadata": {
-0490 |                             "previous_value": field.to_dict().get("normalized_value"),
-0491 |                             "corrected_value": correction.value.strip(),
-0492 |                         },
-0493 |                     },
-0494 |                 )
-0495 |             for target, update in updates:
-0496 |                 transaction.update(target, update)
-0497 |             transaction.update(
-0498 |                 ref,
-0499 |                 {
-0500 |                     "patient_name": payload.patient_name.strip(),
-0501 |                     "provider_name": payload.provider_name.strip(),
-0502 |                     "claimed_amount": str(total),
-0503 |                     "currency": next(iter(currencies)),
-0504 |                     "status": "REVIEW_REQUIRED",
-0505 |                     "submitted_at": now(),
-0506 |                 },
-0507 |             )
-0508 |             from .workflow import write_event
-0509 |
-0510 |             for fingerprint in fingerprints:
-0511 |                 transaction.set(
-0512 |                     fingerprint,
-0513 |                     {"claim_id": claim_id, "client_id": user.id, "created_at": now()},
-0514 |                 )
-0515 |
-0516 |             write_event(
-0517 |                 self.db,
-0518 |                 transaction,
-0519 |                 claim,
-0520 |                 user.id,
-0521 |                 "CLAIM_CONFIRMED",
-0522 |                 {"total": str(total), "disputed_document_ids": [target.id for target, update in updates if update.get('client_reported_incorrect_amount')]},
-0523 |                 watchers=watchers,
-0524 |             )
-0525 |             return "REVIEW_REQUIRED"
-0526 |
-0527 |         return await asyncio.to_thread(confirm, self.db.transaction())
+0267 |     # Save all upload records together instead of waiting for each database write.
+0268 |     async def complete_upload(self, claim_id, documents):
+0269 |         user = self._user()
+0270 |         if user.profile.role != "client":
+0271 |             raise HTTPException(403, "Only clients can upload their own claims.")
+0272 |         claim_ref = self.db.collection("claims").document(claim_id)
+0273 |         created_at = now()
+0274 |         rows = []
+0275 |         for document in documents:
+0276 |             if (
+0277 |                 document.get("claim_id") != claim_id
+0278 |                 or document.get("uploaded_by") != user.id
+0279 |                 or not document.get("storage_path", "").startswith(f"{user.id}/{claim_id}/")
+0280 |             ):
+0281 |                 raise HTTPException(403, "Invalid document owner.")
+0282 |             rows.append({
+0283 |                 **document,
+0284 |                 "id": str(uuid.uuid4()),
+0285 |                 "created_at": created_at,
+0286 |                 "extraction_status": "PENDING",
+0287 |                 "include_in_total": False,
+0288 |             })
+0289 |
+0290 |         @firestore.transactional
+0291 |         def save(transaction):
+0292 |             # Recheck ownership and state before publishing the finished upload.
+0293 |             snapshot = claim_ref.get(transaction=transaction)
+0294 |             claim = snapshot.to_dict() if snapshot.exists else None
+0295 |             if not claim or claim.get("client_id") != user.id:
+0296 |                 raise HTTPException(404, "Claim not found.")
+0297 |             if claim.get("status") != "UPLOADED" or claim.get("upload_complete"):
+0298 |                 raise HTTPException(409, "This upload cannot be saved again.")
+0299 |             for row in rows:
+0300 |                 transaction.create(self.db.collection("claim_documents").document(row["id"]), row)
+0301 |                 event_ref = self.db.collection("audit_events").document()
+0302 |                 transaction.create(event_ref, {
+0303 |                     "claim_id": claim_id, "actor_id": user.id,
+0304 |                     "id": event_ref.id, "created_at": created_at,
+0305 |                     "event_type": "DOCUMENT_UPLOADED",
+0306 |                     "metadata": {"document_id": row["id"], "name": row["original_name"]},
+0307 |                 })
+0308 |             event_ref = self.db.collection("audit_events").document()
+0309 |             transaction.create(event_ref, {
+0310 |                 "id": event_ref.id, "claim_id": claim_id, "actor_id": user.id,
+0311 |                 "created_at": created_at, "event_type": "CLAIM_CREATED",
+0312 |                 "metadata": {"document_count": len(rows)},
+0313 |             })
+0314 |             transaction.update(claim_ref, {"upload_complete": True})
+0315 |
+0316 |         await asyncio.to_thread(save, self.db.transaction())
+0317 |         return rows
+0318 |
+0319 |     # Save document bytes and their metadata in the configured document store.
+0320 |     async def upload(self, path, content, content_type):
+0321 |         if not path.startswith(self._user().id + "/"):
+0322 |             raise HTTPException(403, "Invalid document path.")
+0323 |         await asyncio.to_thread(document_store().upload, path, content, content_type)
+0324 |
+0325 |     # Read a stored document through the shared document store.
+0326 |     async def download(self, path):
+0327 |         return await asyncio.to_thread(document_store().download, path)
+0328 |
+0329 |     # Remove the stored files listed by their object paths.
+0330 |     async def delete_objects(self, paths):
+0331 |         for path in paths:
+0332 |             if not path.startswith(self._user().id + "/"):
+0333 |                 raise HTTPException(403, "Invalid document path.")
+0334 |             await asyncio.to_thread(document_store().delete, path)
+0335 |
+0336 |     # Create a temporary download link for a stored document.
+0337 |     async def signed_url(self, path, expires_in=300):
+0338 |         # Called only after the claim route has authorized access to its documents.
+0339 |         return await asyncio.to_thread(document_store().signed_url, path, expires_in)
+0340 |
+0341 |     # Reserve a claim for OCR so two requests do not process it at once.
+0342 |     async def acquire_processing(self, claim_id):
+0343 |         user = self._user()
+0344 |         ref = self.db.collection("claims").document(claim_id)
+0345 |
+0346 |         # Reserve processing only if the claim is still in an eligible stage.
+0347 |         @firestore.transactional
+0348 |         def acquire(transaction):
+0349 |             snapshot = ref.get(transaction=transaction)
+0350 |             claim = snapshot.to_dict() if snapshot.exists else None
+0351 |             if not claim or not can_access_claim(user, claim):
+0352 |                 raise HTTPException(404, "Claim not found.")
+0353 |             if claim["status"] not in {"UPLOADED", "PROCESSING_FAILED"}:
+0354 |                 raise HTTPException(409, "This claim is not available for processing.")
+0355 |             if claim.get("upload_complete") is False:
+0356 |                 raise HTTPException(409, "The document upload has not finished.")
+0357 |             transaction.update(ref, {"status": "PROCESSING"})
+0358 |
+0359 |         await asyncio.to_thread(acquire, self.db.transaction())
+0360 |
+0361 |     # Reserve an editable draft before deleting its files and records.
+0362 |     async def reserve_draft_deletion(self, claim_id):
+0363 |         user = self._user()
+0364 |         ref = self.db.collection('claims').document(claim_id)
+0365 |         # Reserve draft deletion only if its state still allows removal.
+0366 |         @firestore.transactional
+0367 |         def reserve(transaction):
+0368 |             snapshot = ref.get(transaction=transaction)
+0369 |             claim = snapshot.to_dict() if snapshot.exists else {}
+0370 |             if user.profile.role != 'client' or claim.get('client_id') != user.id or claim.get('status') not in {'UPLOADED', 'PROCESSING_FAILED'} or claim.get('submitted_at') or claim.get('needs_reconfirmation'):
+0371 |                 raise HTTPException(409, 'This draft is no longer available for deletion.')
+0372 |             transaction.update(ref, {'status': 'DELETING'})
+0373 |             return claim['status']
+0374 |         return await asyncio.to_thread(reserve, self.db.transaction())
+0375 |
+0376 |     # Check document ownership and chosen amounts before saving the confirmed claim.
+0377 |     async def confirm(self, claim_id, payload):
+0378 |         user = self._user()
+0379 |         if user.profile.verification_required and not user.profile.email_verified:
+0380 |             raise HTTPException(403, "Verify your email before submitting a claim.")
+0381 |         from .routers.claim_tools import business_settings
+0382 |
+0383 |         policy = await business_settings(self)
+0384 |         ref = self.db.collection("claims").document(claim_id)
+0385 |
+0386 |         # Check document ownership and chosen amounts before saving the confirmed claim.
+0387 |         @firestore.transactional
+0388 |         def confirm(transaction):
+0389 |             snapshot = ref.get(transaction=transaction)
+0390 |             claim = snapshot.to_dict() if snapshot.exists else None
+0391 |             if (
+0392 |                 not claim
+0393 |                 or claim.get("client_id") != user.id
+0394 |                 or user.profile.role != "client"
+0395 |             ):
+0396 |                 raise HTTPException(403, "Only the claim owner can confirm this draft.")
+0397 |             if claim['status'] not in {'UPLOADED', 'PROCESSING_FAILED'} or claim.get('needs_reconfirmation') or claim.get('submitted_at'):
+0398 |                 raise HTTPException(
+0399 |                     409, "This claim has already been submitted or is processing."
+0400 |                 )
+0401 |             if claim.get("upload_complete") is False:
+0402 |                 raise HTTPException(409, "Wait for all documents to finish uploading.")
+0403 |             docs = list(
+0404 |                 self.db.collection("claim_documents")
+0405 |                 .where(filter=FieldFilter("claim_id", "==", claim_id))
+0406 |                 .stream(transaction=transaction)
+0407 |             )
+0408 |             fields = list(
+0409 |                 self.db.collection("claim_extracted_fields")
+0410 |                 .where(filter=FieldFilter("claim_id", "==", claim_id))
+0411 |                 .stream(transaction=transaction)
+0412 |             )
+0413 |             watchers = [
+0414 |                 snapshot.id
+0415 |                 for snapshot in self.db.collection("profiles")
+0416 |                 .where(
+0417 |                     filter=FieldFilter(
+0418 |                         "role", "in", ["claims_officer", "supervisor", "administrator"]
+0419 |                     )
+0420 |                 )
+0421 |                 .stream(transaction=transaction)
+0422 |                 if snapshot.to_dict().get("status") == "active"
+0423 |             ]
+0424 |             by_id = {d.id: d for d in docs}
+0425 |             information = claim.get("information") or {}
+0426 |             if (
+0427 |                 policy["require_member_number"]
+0428 |                 and not information.get("member_number", "").strip()
+0429 |             ):
+0430 |                 raise HTTPException(422, "Add your member number before submission.")
+0431 |             if (
+0432 |                 policy["require_policy_number"]
+0433 |                 and not information.get("policy_number", "").strip()
+0434 |             ):
+0435 |                 raise HTTPException(422, "Add your policy number before submission.")
+0436 |             fingerprints = []
+0437 |             import hashlib
+0438 |
+0439 |             for item in payload.documents:
+0440 |                 original = by_id.get(item.id)
+0441 |                 content_hash = (
+0442 |                     original.to_dict().get("content_sha256") if original else None
+0443 |                 )
+0444 |                 if item.include and content_hash:
+0445 |                     fingerprint = self.db.collection("document_fingerprints").document(
+0446 |                         hashlib.sha256(
+0447 |                             (user.id + ":" + content_hash).encode()
+0448 |                         ).hexdigest()
+0449 |                     )
+0450 |                     previous = fingerprint.get(transaction=transaction)
+0451 |                     if (
+0452 |                         previous.exists
+0453 |                         and previous.to_dict().get("claim_id") != claim_id
+0454 |                     ):
+0455 |                         raise HTTPException(
+0456 |                             409,
+0457 |                             "This payable document was already submitted. Check your existing claims or request an appeal.",
+0458 |                         )
+0459 |                     fingerprints.append(fingerprint)
+0460 |             field_ids = {d.id: d for d in fields}
+0461 |             if len({d.id for d in payload.documents}) != len(payload.documents) or set(
+0462 |                 by_id
+0463 |             ) != {d.id for d in payload.documents}:
+0464 |                 raise HTTPException(422, "Confirm each document exactly once.")
+0465 |             updates = []
+0466 |             total = Decimal("0")
+0467 |             currencies = set()
+0468 |             for item in payload.documents:
+0469 |                 source = by_id[item.id].to_dict()
+0470 |                 extracted = source.get('extracted_amount')
+0471 |                 disputed = bool(item.include and extracted is not None and
+0472 |                                 item.amount != Decimal(str(extracted)))
+0473 |                 if item.include:
+0474 |                     original = by_id[item.id].to_dict()
+0475 |                     if (
+0476 |                         original.get("duplicate_of")
+0477 |                         or item.amount is None
+0478 |                         or item.amount <= 0
+0479 |                         or item.amount.as_tuple().exponent < -2
+0480 |                         or not item.currency
+0481 |                         or len(item.currency) != 3
+0482 |                         or item.currency.upper() not in policy["allowed_currencies"]
+0483 |                     ):
+0484 |                         raise HTTPException(
+0485 |                             422,
+0486 |                             "Included documents need a positive amount, a three-letter currency, and must not be duplicates.",
+0487 |                         )
+0488 |                     total += item.amount
+0489 |                     currencies.add(item.currency.upper())
+0490 |                 updates.append(
+0491 |                     (
+0492 |                         by_id[item.id].reference,
+0493 |                         {
+0494 |                             "include_in_total": item.include,
+0495 |                             "client_proposed_amount": str(item.amount) if item.include else None,
+0496 |                             "client_proposed_currency": item.currency.upper() if item.include else None,
+0497 |                             "client_reported_incorrect_amount": disputed,
+0498 |                             "confirmed_amount": str(item.amount)
+0499 |                             if item.include
+0500 |                             else None,
+0501 |                             "confirmed_currency": item.currency.upper()
+0502 |                             if item.include
+0503 |                             else None,
+0504 |                         },
+0505 |                     )
+0506 |                 )
+0507 |             if total <= 0 or len(currencies) != 1:
+0508 |                 raise HTTPException(
+0509 |                     422,
+0510 |                     "Include at least one payable document; all amounts must use the same currency.",
+0511 |                 )
+0512 |             if len({str(f.id) for f in payload.fields}) != len(payload.fields):
+0513 |                 raise HTTPException(422, "Duplicate corrected fields.")
+0514 |             for correction in payload.fields:
+0515 |                 if not correction.value.strip():
+0516 |                     raise HTTPException(422, "Corrected values cannot be blank.")
+0517 |                 field = field_ids.get(str(correction.id))
+0518 |                 if not field:
+0519 |                     raise HTTPException(
+0520 |                         422, "Corrected field does not belong to this claim."
+0521 |                     )
+0522 |                 updates.append(
+0523 |                     (
+0524 |                         field.reference,
+0525 |                         {
+0526 |                             "normalized_value": correction.value.strip(),
+0527 |                             "extraction_method": "human_corrected",
+0528 |                             "confidence": 0,
+0529 |                         },
+0530 |                     )
+0531 |                 )
+0532 |                 audit = self.db.collection("audit_events").document()
+0533 |                 transaction.set(
+0534 |                     audit,
+0535 |                     {
+0536 |                         "id": audit.id,
+0537 |                         "claim_id": claim_id,
+0538 |                         "actor_id": user.id,
+0539 |                         "event_type": "FIELD_CORRECTED",
+0540 |                         "created_at": now(),
+0541 |                         "metadata": {
+0542 |                             "previous_value": field.to_dict().get("normalized_value"),
+0543 |                             "corrected_value": correction.value.strip(),
+0544 |                         },
+0545 |                     },
+0546 |                 )
+0547 |             for target, update in updates:
+0548 |                 transaction.update(target, update)
+0549 |             transaction.update(
+0550 |                 ref,
+0551 |                 {
+0552 |                     "patient_name": payload.patient_name.strip(),
+0553 |                     "provider_name": payload.provider_name.strip(),
+0554 |                     "claimed_amount": str(total),
+0555 |                     "currency": next(iter(currencies)),
+0556 |                     "status": "REVIEW_REQUIRED",
+0557 |                     "submitted_at": now(),
+0558 |                 },
+0559 |             )
+0560 |             from .workflow import write_event
+0561 |
+0562 |             for fingerprint in fingerprints:
+0563 |                 transaction.set(
+0564 |                     fingerprint,
+0565 |                     {"claim_id": claim_id, "client_id": user.id, "created_at": now()},
+0566 |                 )
+0567 |
+0568 |             write_event(
+0569 |                 self.db,
+0570 |                 transaction,
+0571 |                 claim,
+0572 |                 user.id,
+0573 |                 "CLAIM_CONFIRMED",
+0574 |                 {"total": str(total), "disputed_document_ids": [target.id for target, update in updates if update.get('client_reported_incorrect_amount')]},
+0575 |                 watchers=watchers,
+0576 |             )
+0577 |             return "REVIEW_REQUIRED"
+0578 |
+0579 |         return await asyncio.to_thread(confirm, self.db.transaction())
 ```
 
 ## services/api/app/hardening.py
@@ -11259,9 +11342,9 @@ Symbols: `ClaimInformation`: L24–L28; `BusinessSettings`: L32–L49; `business
 
 ## services/api/app/routers/claims.py
 
-475 lines. SHA-256: `d8e6d81dda38b9b766bd988e908f3488b5e848ab8925dd9d2fb0ae30ebb2bee1`.
+445 lines. SHA-256: `9a38ae13c6c47f9c4c78670145896a5d8747cb88b46a665e9e8b06affc039d8b`.
 
-Symbols: `summary`: L54–L55; `valid_signature`: L59–L80; `accessible_claim`: L84–L92; `list_claims`: L97–L138; `dashboard`: L143–L174; `create_claim`: L179–L300; `delete_draft`: L305–L328; `get_claim`: L333–L388; `process`: L393–L429; `finish_processing`: L433–L452; `confirm_claim`: L457–L475
+Symbols: `summary`: L54–L55; `valid_signature`: L59–L80; `accessible_claim`: L84–L92; `list_claims`: L97–L138; `dashboard`: L143–L174; `create_claim`: L179–L270; `delete_draft`: L275–L298; `get_claim`: L303–L358; `process`: L363–L399; `finish_processing`: L403–L422; `confirm_claim`: L427–L445
 
 ```python
 0001 | # File purpose: Handles claim lists, dashboard totals, document uploads, processing requests, and confirmation.
@@ -11508,237 +11591,207 @@ Symbols: `summary`: L54–L55; `valid_signature`: L59–L80; `accessible_claim`:
 0242 |             storage_path = f"{user.id}/{claim['id']}/{uuid.uuid4().hex}-{safe_name}"
 0243 |             await gateway.upload(storage_path, content, upload.content_type)
 0244 |             uploaded_paths.append(storage_path)
-0245 |             inserted = await gateway.records(
-0246 |                 "POST",
-0247 |                 "claim_documents",
-0248 |                 json={
-0249 |                     "claim_id": claim["id"],
-0250 |                     "uploaded_by": user.id,
-0251 |                     "document_type": "UNKNOWN",
-0252 |                     "original_name": original,
-0253 |                     "storage_path": storage_path,
-0254 |                     "mime_type": upload.content_type,
-0255 |                     "size_bytes": len(content),
-0256 |                     "content_sha256": hashlib.sha256(content).hexdigest(),
-0257 |                 },
-0258 |             )
-0259 |             documents.append(inserted[0])
+0245 |             documents.append({
+0246 |                     "claim_id": claim["id"],
+0247 |                     "uploaded_by": user.id,
+0248 |                     "document_type": "UNKNOWN",
+0249 |                     "original_name": original,
+0250 |                     "storage_path": storage_path,
+0251 |                     "mime_type": upload.content_type,
+0252 |                     "size_bytes": len(content),
+0253 |                     "content_sha256": hashlib.sha256(content).hexdigest(),
+0254 |                 })
+0255 |         # Publish document records, audit events, and completion in one transaction.
+0256 |         documents = await gateway.complete_upload(claim["id"], documents)
+0257 |     except Exception:
+0258 |         try:
+0259 |             await gateway.delete_objects(uploaded_paths)
 0260 |             await gateway.records(
-0261 |                 "POST",
-0262 |                 "audit_events",
-0263 |                 json={
-0264 |                     "claim_id": claim["id"],
-0265 |                     "actor_id": user.id,
-0266 |                     "event_type": "DOCUMENT_UPLOADED",
-0267 |                     "metadata": {"document_id": inserted[0]["id"], "name": original},
-0268 |                 },
-0269 |             )
-0270 |         await gateway.records(
-0271 |             "POST",
-0272 |             "audit_events",
-0273 |             json={
-0274 |                 "claim_id": claim["id"],
-0275 |                 "actor_id": user.id,
-0276 |                 "event_type": "CLAIM_CREATED",
-0277 |                 "metadata": {"document_count": len(documents)},
-0278 |             },
-0279 |         )
-0280 |     except Exception:
-0281 |         try:
-0282 |             await gateway.delete_objects(uploaded_paths)
-0283 |             await gateway.records(
-0284 |                 "DELETE", "claims", params={"id": f"eq.{claim['id']}"}
-0285 |             )
-0286 |         except Exception:
-0287 |             pass
-0288 |         raise
-0289 |     await gateway.records(
-0290 |         "PATCH",
-0291 |         "claims",
-0292 |         service=True,
-0293 |         params={"id": f"eq.{claim['id']}"},
-0294 |         json={"upload_complete": True},
-0295 |     )
-0296 |     return ClaimDetails(
-0297 |         **summary(claim).model_dump(),
-0298 |         documents=[ClaimDocument(**document, fields=[]) for document in documents],
-0299 |         audit_events=[],
-0300 |     )
-0301 |
-0302 |
-0303 | # Remove an allowed draft after reserving it against competing changes.
-0304 | @router.delete("/{reference}")
-0305 | async def delete_draft(
-0306 |     reference: str, request: Request, user: CurrentUser = Depends(get_current_user)
-0307 | ):
+0261 |                 "DELETE", "claims", params={"id": f"eq.{claim['id']}"}
+0262 |             )
+0263 |         except Exception:
+0264 |             pass
+0265 |         raise
+0266 |     return ClaimDetails(
+0267 |         **summary(claim).model_dump(),
+0268 |         documents=[ClaimDocument(**document, fields=[]) for document in documents],
+0269 |         audit_events=[],
+0270 |     )
+0271 |
+0272 |
+0273 | # Remove an allowed draft after reserving it against competing changes.
+0274 | @router.delete("/{reference}")
+0275 | async def delete_draft(
+0276 |     reference: str, request: Request, user: CurrentUser = Depends(get_current_user)
+0277 | ):
+0278 |     gateway = FirebaseGateway(request)
+0279 |     claim = await accessible_claim(gateway, reference)
+0280 |     if (
+0281 |         user.profile.role != "client"
+0282 |         or claim.get("client_id") != user.id
+0283 |         or claim["status"] not in {"UPLOADED", "PROCESSING_FAILED"}
+0284 |         or claim.get("submitted_at")
+0285 |         or claim.get("needs_reconfirmation")
+0286 |     ):
+0287 |         raise HTTPException(403, "Only your unsubmitted drafts can be deleted.")
+0288 |     documents = await gateway.records(
+0289 |         "GET", "claim_documents", params={"claim_id": f"eq.{claim['id']}"}
+0290 |     )
+0291 |     old_status = await gateway.reserve_draft_deletion(claim['id'])
+0292 |     try:
+0293 |         await gateway.delete_objects([d["storage_path"] for d in documents])
+0294 |         await gateway.records("DELETE", "claims", service=True, params={"id": f"eq.{claim['id']}"})
+0295 |     except Exception:
+0296 |         await asyncio.to_thread(gateway.db.collection('claims').document(claim['id']).update, {'status': old_status})
+0297 |         raise
+0298 |     return {"message": "Draft and its documents deleted."}
+0299 |
+0300 |
+0301 | # Return the allowed claim with its documents, extracted fields, and workflow details.
+0302 | @router.get("/{reference}", response_model=ClaimDetails)
+0303 | async def get_claim(
+0304 |     reference: str,
+0305 |     request: Request,
+0306 |     user: CurrentUser = Depends(get_current_user),
+0307 | ) -> ClaimDetails:
 0308 |     gateway = FirebaseGateway(request)
 0309 |     claim = await accessible_claim(gateway, reference)
-0310 |     if (
-0311 |         user.profile.role != "client"
-0312 |         or claim.get("client_id") != user.id
-0313 |         or claim["status"] not in {"UPLOADED", "PROCESSING_FAILED"}
-0314 |         or claim.get("submitted_at")
-0315 |         or claim.get("needs_reconfirmation")
-0316 |     ):
-0317 |         raise HTTPException(403, "Only your unsubmitted drafts can be deleted.")
-0318 |     documents = await gateway.records(
-0319 |         "GET", "claim_documents", params={"claim_id": f"eq.{claim['id']}"}
-0320 |     )
-0321 |     old_status = await gateway.reserve_draft_deletion(claim['id'])
-0322 |     try:
-0323 |         await gateway.delete_objects([d["storage_path"] for d in documents])
-0324 |         await gateway.records("DELETE", "claims", service=True, params={"id": f"eq.{claim['id']}"})
-0325 |     except Exception:
-0326 |         await asyncio.to_thread(gateway.db.collection('claims').document(claim['id']).update, {'status': old_status})
-0327 |         raise
-0328 |     return {"message": "Draft and its documents deleted."}
-0329 |
-0330 |
-0331 | # Return the allowed claim with its documents, extracted fields, and workflow details.
-0332 | @router.get("/{reference}", response_model=ClaimDetails)
-0333 | async def get_claim(
-0334 |     reference: str,
-0335 |     request: Request,
-0336 |     user: CurrentUser = Depends(get_current_user),
-0337 | ) -> ClaimDetails:
-0338 |     gateway = FirebaseGateway(request)
-0339 |     claim = await accessible_claim(gateway, reference)
-0340 |     documents = await gateway.records(
-0341 |         "GET",
-0342 |         "claim_documents",
-0343 |         params={"claim_id": f"eq.{claim['id']}", "order": "created_at.asc"},
-0344 |     )
-0345 |     fields = await gateway.records(
-0346 |         "GET",
-0347 |         "claim_extracted_fields",
-0348 |         params={"claim_id": f"eq.{claim['id']}", "order": "created_at.asc"},
-0349 |     )
-0350 |     audit = await gateway.records(
-0351 |         "GET",
-0352 |         "audit_events",
-0353 |         params={
-0354 |             "claim_id": f"eq.{claim['id']}",
-0355 |             "order": "created_at.desc",
-0356 |             "limit": "100",
-0357 |         },
+0310 |     documents = await gateway.records(
+0311 |         "GET",
+0312 |         "claim_documents",
+0313 |         params={"claim_id": f"eq.{claim['id']}", "order": "created_at.asc"},
+0314 |     )
+0315 |     fields = await gateway.records(
+0316 |         "GET",
+0317 |         "claim_extracted_fields",
+0318 |         params={"claim_id": f"eq.{claim['id']}", "order": "created_at.asc"},
+0319 |     )
+0320 |     audit = await gateway.records(
+0321 |         "GET",
+0322 |         "audit_events",
+0323 |         params={
+0324 |             "claim_id": f"eq.{claim['id']}",
+0325 |             "order": "created_at.desc",
+0326 |             "limit": "100",
+0327 |         },
+0328 |     )
+0329 |     grouped: dict[str, list[ExtractedField]] = {}
+0330 |     for field in fields:
+0331 |         grouped.setdefault(field.get("document_id") or "", []).append(
+0332 |             ExtractedField(**field)
+0333 |         )
+0334 |     response_documents = []
+0335 |     if user.profile.role == "finance":
+0336 |         documents = []
+0337 |         audit = [
+0338 |             event
+0339 |             for event in audit
+0340 |             if event.get("event_type")
+0341 |             in {"CLAIM_APPROVED", "CLAIM_PAYMENT_PENDING", "CLAIM_PAID"}
+0342 |         ]
+0343 |     for document in documents:
+0344 |         signed_url = await gateway.signed_url(document["storage_path"])
+0345 |         response_documents.append(
+0346 |             ClaimDocument(
+0347 |                 **document,
+0348 |                 signed_url=signed_url,
+0349 |                 fields=grouped.get(document["id"], []),
+0350 |             )
+0351 |         )
+0352 |     return ClaimDetails(
+0353 |         **summary(claim).model_dump(),
+0354 |         documents=response_documents,
+0355 |         audit_events=audit,
+0356 |         **(await workflow_details(gateway, claim)),
+0357 |         information=claim.get("information") or {},
 0358 |     )
-0359 |     grouped: dict[str, list[ExtractedField]] = {}
-0360 |     for field in fields:
-0361 |         grouped.setdefault(field.get("document_id") or "", []).append(
-0362 |             ExtractedField(**field)
-0363 |         )
-0364 |     response_documents = []
-0365 |     if user.profile.role == "finance":
-0366 |         documents = []
-0367 |         audit = [
-0368 |             event
-0369 |             for event in audit
-0370 |             if event.get("event_type")
-0371 |             in {"CLAIM_APPROVED", "CLAIM_PAYMENT_PENDING", "CLAIM_PAID"}
-0372 |         ]
-0373 |     for document in documents:
-0374 |         signed_url = await gateway.signed_url(document["storage_path"])
-0375 |         response_documents.append(
-0376 |             ClaimDocument(
-0377 |                 **document,
-0378 |                 signed_url=signed_url,
-0379 |                 fields=grouped.get(document["id"], []),
-0380 |             )
-0381 |         )
-0382 |     return ClaimDetails(
-0383 |         **summary(claim).model_dump(),
-0384 |         documents=response_documents,
-0385 |         audit_events=audit,
-0386 |         **(await workflow_details(gateway, claim)),
-0387 |         information=claim.get("information") or {},
-0388 |     )
-0389 |
-0390 |
-0391 | # Reserve the claim and queue its document reading job.
-0392 | @router.post("/{reference}/process", response_model=ProcessResult)
-0393 | async def process(
-0394 |     reference: str,
-0395 |     request: Request,
-0396 |     background_tasks: BackgroundTasks,
-0397 |     background: bool = False,
-0398 |     user: CurrentUser = Depends(get_current_user),
-0399 | ) -> ProcessResult:
-0400 |     gateway = FirebaseGateway(request)
-0401 |     claim = await accessible_claim(gateway, reference)
-0402 |     if claim["status"] not in {"UPLOADED", "PROCESSING_FAILED"}:
-0403 |         raise HTTPException(
-0404 |             status_code=409, detail="This claim is not available for processing."
-0405 |         )
-0406 |     await gateway.acquire_processing(claim["id"])
-0407 |     if background:
-0408 |         from ..jobs import enqueue
-0409 |
-0410 |         try:
-0411 |             await enqueue(gateway, claim, user.id)
-0412 |         except Exception:
-0413 |             await gateway.records(
-0414 |                 "PATCH",
-0415 |                 "claims",
-0416 |                 service=True,
-0417 |                 params={"id": f"eq.{claim['id']}"},
-0418 |                 json={"status": "PROCESSING_FAILED"},
-0419 |             )
-0420 |             raise HTTPException(
-0421 |                 503, "The processing queue is unavailable. Please retry."
-0422 |             )
-0423 |         return ProcessResult(
-0424 |             claim_reference=reference,
-0425 |             status="PROCESSING",
-0426 |             document_count=0,
-0427 |             extracted_field_count=0,
-0428 |         )
-0429 |     return await finish_processing(gateway, claim, user.id)
-0430 |
-0431 |
-0432 | # Complete OCR work and update the claim after its saved processing job runs.
-0433 | async def finish_processing(gateway, claim, actor_id):
-0434 |     try:
-0435 |         return await process_claim(
-0436 |             gateway,
-0437 |             claim,
-0438 |             actor_id,
-0439 |             return_status="INFORMATION_RECEIVED"
-0440 |             if claim.get("needs_reconfirmation")
-0441 |             else "UPLOADED",
-0442 |         )
-0443 |     except Exception:
-0444 |         # A failure before the processing job is created must release the claim.
-0445 |         await gateway.records(
-0446 |             "PATCH",
-0447 |             "claims",
-0448 |             service=True,
-0449 |             params={"id": f"eq.{claim['id']}"},
-0450 |             json={"status": "PROCESSING_FAILED"},
-0451 |         )
-0452 |         raise
-0453 |
-0454 |
-0455 | # Validate the client's chosen documents and fields, then submit the confirmed claim.
-0456 | @router.post("/{reference}/confirm")
-0457 | async def confirm_claim(
-0458 |     reference: str,
-0459 |     payload: ConfirmClaimRequest,
-0460 |     request: Request,
-0461 |     user: CurrentUser = Depends(get_current_user),
-0462 | ) -> dict[str, str]:
-0463 |     gateway = FirebaseGateway(request)
-0464 |     claim = await accessible_claim(gateway, reference)
-0465 |     if (
-0466 |         user.profile.role != "client"
-0467 |         or claim.get("client_id") != user.id
-0468 |         or claim.get('status') not in {'UPLOADED', 'PROCESSING_FAILED'}
-0469 |         or claim.get('needs_reconfirmation')
-0470 |         or claim.get('submitted_at')
-0471 |     ):
-0472 |         raise HTTPException(
-0473 |             status_code=403, detail="Only the claim owner can confirm this draft."
-0474 |         )
-0475 |     return {"status": await gateway.confirm(claim["id"], payload)}
+0359 |
+0360 |
+0361 | # Reserve the claim and queue its document reading job.
+0362 | @router.post("/{reference}/process", response_model=ProcessResult)
+0363 | async def process(
+0364 |     reference: str,
+0365 |     request: Request,
+0366 |     background_tasks: BackgroundTasks,
+0367 |     background: bool = False,
+0368 |     user: CurrentUser = Depends(get_current_user),
+0369 | ) -> ProcessResult:
+0370 |     gateway = FirebaseGateway(request)
+0371 |     claim = await accessible_claim(gateway, reference)
+0372 |     if claim["status"] not in {"UPLOADED", "PROCESSING_FAILED"}:
+0373 |         raise HTTPException(
+0374 |             status_code=409, detail="This claim is not available for processing."
+0375 |         )
+0376 |     await gateway.acquire_processing(claim["id"])
+0377 |     if background:
+0378 |         from ..jobs import enqueue
+0379 |
+0380 |         try:
+0381 |             await enqueue(gateway, claim, user.id)
+0382 |         except Exception:
+0383 |             await gateway.records(
+0384 |                 "PATCH",
+0385 |                 "claims",
+0386 |                 service=True,
+0387 |                 params={"id": f"eq.{claim['id']}"},
+0388 |                 json={"status": "PROCESSING_FAILED"},
+0389 |             )
+0390 |             raise HTTPException(
+0391 |                 503, "The processing queue is unavailable. Please retry."
+0392 |             )
+0393 |         return ProcessResult(
+0394 |             claim_reference=reference,
+0395 |             status="PROCESSING",
+0396 |             document_count=0,
+0397 |             extracted_field_count=0,
+0398 |         )
+0399 |     return await finish_processing(gateway, claim, user.id)
+0400 |
+0401 |
+0402 | # Complete OCR work and update the claim after its saved processing job runs.
+0403 | async def finish_processing(gateway, claim, actor_id):
+0404 |     try:
+0405 |         return await process_claim(
+0406 |             gateway,
+0407 |             claim,
+0408 |             actor_id,
+0409 |             return_status="INFORMATION_RECEIVED"
+0410 |             if claim.get("needs_reconfirmation")
+0411 |             else "UPLOADED",
+0412 |         )
+0413 |     except Exception:
+0414 |         # A failure before the processing job is created must release the claim.
+0415 |         await gateway.records(
+0416 |             "PATCH",
+0417 |             "claims",
+0418 |             service=True,
+0419 |             params={"id": f"eq.{claim['id']}"},
+0420 |             json={"status": "PROCESSING_FAILED"},
+0421 |         )
+0422 |         raise
+0423 |
+0424 |
+0425 | # Validate the client's chosen documents and fields, then submit the confirmed claim.
+0426 | @router.post("/{reference}/confirm")
+0427 | async def confirm_claim(
+0428 |     reference: str,
+0429 |     payload: ConfirmClaimRequest,
+0430 |     request: Request,
+0431 |     user: CurrentUser = Depends(get_current_user),
+0432 | ) -> dict[str, str]:
+0433 |     gateway = FirebaseGateway(request)
+0434 |     claim = await accessible_claim(gateway, reference)
+0435 |     if (
+0436 |         user.profile.role != "client"
+0437 |         or claim.get("client_id") != user.id
+0438 |         or claim.get('status') not in {'UPLOADED', 'PROCESSING_FAILED'}
+0439 |         or claim.get('needs_reconfirmation')
+0440 |         or claim.get('submitted_at')
+0441 |     ):
+0442 |         raise HTTPException(
+0443 |             status_code=403, detail="Only the claim owner can confirm this draft."
+0444 |         )
+0445 |     return {"status": await gateway.confirm(claim["id"], payload)}
 ```
 
 ## services/api/app/routers/profile.py
@@ -13331,6 +13384,7 @@ Symbols: Configuration/resource file.
 - `mobile/claimlens_mobile/test/server_configuration_test.dart`
 - `mobile/claimlens_mobile/test/signup_navigation_test.dart`
 - `mobile/claimlens_mobile/test/staff_review_layout_test.dart`
+- `mobile/claimlens_mobile/test/upload_progress_test.dart`
 - `mobile/claimlens_mobile/test/workspace_navigation_test.dart`
 - `services/api/tests/conftest.py`
 - `services/api/tests/test_auth_guard.py`
@@ -13350,5 +13404,6 @@ Symbols: Configuration/resource file.
 - `services/api/tests/test_paddle_ocr.py`
 - `services/api/tests/test_queue_live.py`
 - `services/api/tests/test_readiness.py`
+- `services/api/tests/test_upload_completion.py`
 - `services/api/tests/test_workflow.py`
 - `services/api/tests/test_workspace_accounts_live.py`

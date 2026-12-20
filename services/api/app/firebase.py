@@ -264,6 +264,58 @@ class FirebaseGateway:
 
         return await asyncio.to_thread(run)
 
+    # Save all upload records together instead of waiting for each database write.
+    async def complete_upload(self, claim_id, documents):
+        user = self._user()
+        if user.profile.role != "client":
+            raise HTTPException(403, "Only clients can upload their own claims.")
+        claim_ref = self.db.collection("claims").document(claim_id)
+        created_at = now()
+        rows = []
+        for document in documents:
+            if (
+                document.get("claim_id") != claim_id
+                or document.get("uploaded_by") != user.id
+                or not document.get("storage_path", "").startswith(f"{user.id}/{claim_id}/")
+            ):
+                raise HTTPException(403, "Invalid document owner.")
+            rows.append({
+                **document,
+                "id": str(uuid.uuid4()),
+                "created_at": created_at,
+                "extraction_status": "PENDING",
+                "include_in_total": False,
+            })
+
+        @firestore.transactional
+        def save(transaction):
+            # Recheck ownership and state before publishing the finished upload.
+            snapshot = claim_ref.get(transaction=transaction)
+            claim = snapshot.to_dict() if snapshot.exists else None
+            if not claim or claim.get("client_id") != user.id:
+                raise HTTPException(404, "Claim not found.")
+            if claim.get("status") != "UPLOADED" or claim.get("upload_complete"):
+                raise HTTPException(409, "This upload cannot be saved again.")
+            for row in rows:
+                transaction.create(self.db.collection("claim_documents").document(row["id"]), row)
+                event_ref = self.db.collection("audit_events").document()
+                transaction.create(event_ref, {
+                    "claim_id": claim_id, "actor_id": user.id,
+                    "id": event_ref.id, "created_at": created_at,
+                    "event_type": "DOCUMENT_UPLOADED",
+                    "metadata": {"document_id": row["id"], "name": row["original_name"]},
+                })
+            event_ref = self.db.collection("audit_events").document()
+            transaction.create(event_ref, {
+                "id": event_ref.id, "claim_id": claim_id, "actor_id": user.id,
+                "created_at": created_at, "event_type": "CLAIM_CREATED",
+                "metadata": {"document_count": len(rows)},
+            })
+            transaction.update(claim_ref, {"upload_complete": True})
+
+        await asyncio.to_thread(save, self.db.transaction())
+        return rows
+
     # Save document bytes and their metadata in the configured document store.
     async def upload(self, path, content, content_type):
         if not path.startswith(self._user().id + "/"):

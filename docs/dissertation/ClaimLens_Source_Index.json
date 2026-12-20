@@ -113,7 +113,7 @@
   {
     "path": "mobile/claimlens_mobile/lib/models/user_profile.dart",
     "lines": 50,
-    "sha256": "a4b185d6c1d88ab1b7a3fbbbe9c4715f7d057805ecad43fde5a43b0c76ad3002",
+    "sha256": "07f63b353ee5d78238082872049a4cdb097d211b921700b12dfc28d8e07ebc64",
     "symbols": [
       "`UserProfile`: L3"
     ]
@@ -242,11 +242,11 @@
   },
   {
     "path": "mobile/claimlens_mobile/lib/screens/new_claim_screen.dart",
-    "lines": 329,
-    "sha256": "c8fbbdaa953dae1ff133365a5e0dec140dc75e13c26fa416c13431d78fb0fb26",
+    "lines": 360,
+    "sha256": "b989259a48b1844ec918e23c73a4f590b4501812b9c66dea355db5f9fa5b4f29",
     "symbols": [
-      "`NewClaimScreen`: L18",
-      "`_NewClaimScreenState`: L25"
+      "`NewClaimScreen`: L21",
+      "`_NewClaimScreenState`: L28"
     ]
   },
   {
@@ -495,30 +495,32 @@
   },
   {
     "path": "services/api/app/firebase.py",
-    "lines": 527,
-    "sha256": "bc3ac7d9f6eac819dff964ebeb968b69e13e9592e0bd09d0cf3f2151115ccdab",
+    "lines": 579,
+    "sha256": "b7f161aa5191bb7ce0cb952deeb93ba196aaec7800013eab20b7b4252a197df8",
     "symbols": [
       "`firebase_app`: L25\u2013L34",
       "`now`: L38\u2013L39",
       "`can_access_claim`: L43\u2013L53",
-      "`FirebaseGateway`: L57\u2013L527",
+      "`FirebaseGateway`: L57\u2013L579",
       "`__init__`: L59\u2013L63",
       "`_user`: L66\u2013L69",
       "`profile`: L72\u2013L76",
       "`ensure_profile`: L79\u2013L102",
       "`records`: L105\u2013L265",
-      "`upload`: L268\u2013L271",
-      "`download`: L274\u2013L275",
-      "`delete_objects`: L278\u2013L282",
-      "`signed_url`: L285\u2013L287",
-      "`acquire_processing`: L290\u2013L307",
-      "`reserve_draft_deletion`: L310\u2013L322",
-      "`confirm`: L325\u2013L527",
+      "`complete_upload`: L268\u2013L317",
+      "`upload`: L320\u2013L323",
+      "`download`: L326\u2013L327",
+      "`delete_objects`: L330\u2013L334",
+      "`signed_url`: L337\u2013L339",
+      "`acquire_processing`: L342\u2013L359",
+      "`reserve_draft_deletion`: L362\u2013L374",
+      "`confirm`: L377\u2013L579",
       "`ensure`: L86\u2013L100",
       "`run`: L125\u2013L263",
-      "`acquire`: L296\u2013L305",
-      "`reserve`: L315\u2013L321",
-      "`confirm`: L336\u2013L525"
+      "`save`: L291\u2013L314",
+      "`acquire`: L348\u2013L357",
+      "`reserve`: L367\u2013L373",
+      "`confirm`: L388\u2013L577"
     ]
   },
   {
@@ -677,20 +679,20 @@
   },
   {
     "path": "services/api/app/routers/claims.py",
-    "lines": 475,
-    "sha256": "d8e6d81dda38b9b766bd988e908f3488b5e848ab8925dd9d2fb0ae30ebb2bee1",
+    "lines": 445,
+    "sha256": "9a38ae13c6c47f9c4c78670145896a5d8747cb88b46a665e9e8b06affc039d8b",
     "symbols": [
       "`summary`: L54\u2013L55",
       "`valid_signature`: L59\u2013L80",
       "`accessible_claim`: L84\u2013L92",
       "`list_claims`: L97\u2013L138",
       "`dashboard`: L143\u2013L174",
-      "`create_claim`: L179\u2013L300",
-      "`delete_draft`: L305\u2013L328",
-      "`get_claim`: L333\u2013L388",
-      "`process`: L393\u2013L429",
-      "`finish_processing`: L433\u2013L452",
-      "`confirm_claim`: L457\u2013L475"
+      "`create_claim`: L179\u2013L270",
+      "`delete_draft`: L275\u2013L298",
+      "`get_claim`: L303\u2013L358",
+      "`process`: L363\u2013L399",
+      "`finish_processing`: L403\u2013L422",
+      "`confirm_claim`: L427\u2013L445"
     ]
   },
   {

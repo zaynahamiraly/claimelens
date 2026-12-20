@@ -1,19 +1,19 @@
 # ClaimLens file guide
 
-Updated 16 December 2026. This guide describes the files tracked in this repository, including this guide. It excludes ignored local environments, Flutter and Android build output, downloaded models, private credentials, uploaded documents, and Git internals. These local files are not part of the source-file count.
+Updated 20 December 2026. This guide describes the files tracked in this repository, including this guide. It excludes ignored local environments, Flutter and Android build output, downloaded models, private credentials, uploaded documents, and Git internals. These local files are not part of the source-file count.
 
-**Total: 186 project files.** A source file can contain several classes or tasks; a file count is not a feature count.
+**Total: 188 project files.** A source file can contain several classes or tasks; a file count is not a feature count.
 
 ## Counts by purpose
 
 | Group | Files |
 | --- | ---: |
 | Backend code | 25 |
-| Backend tests and fixtures | 20 |
+| Backend tests and fixtures | 21 |
 | Build, service, and repository settings | 35 |
 | Documentation | 27 |
 | Flutter app code | 39 |
-| Flutter tests | 13 |
+| Flutter tests | 14 |
 | Handwriting experiment code | 11 |
 | Handwriting experiment documentation and dependencies | 6 |
 | Handwriting experiment tests | 4 |
@@ -82,6 +82,7 @@ Comments explain file purpose, named tasks, and important workflow steps in simp
 | [services/api/tests/test_paddle_ocr.py](../services/api/tests/test_paddle_ocr.py) | Checks image orientation and PaddleOCR response handling with controlled inputs. |
 | [services/api/tests/test_queue_live.py](../services/api/tests/test_queue_live.py) | Exercises saved OCR queue behaviour against configured Firebase integration data. |
 | [services/api/tests/test_readiness.py](../services/api/tests/test_readiness.py) | Checks account safeguards, workflow permissions, receipts, settings, and payment rules. |
+| [services/api/tests/test_upload_completion.py](../services/api/tests/test_upload_completion.py) | Checks grouped upload saving, document ownership, claim state, matching audit IDs, and rollback after a saving failure. |
 | [services/api/tests/test_workflow.py](../services/api/tests/test_workflow.py) | Checks permitted claim transitions, review corrections, amounts, and decision rules. |
 | [services/api/tests/test_workspace_accounts_live.py](../services/api/tests/test_workspace_accounts_live.py) | Exercises administrator account tasks and staff permissions with integration test accounts. |
 
@@ -217,6 +218,7 @@ Comments explain file purpose, named tasks, and important workflow steps in simp
 | [mobile/claimlens_mobile/test/server_configuration_test.dart](../mobile/claimlens_mobile/test/server_configuration_test.dart) | Checks validation and saving of development API addresses. |
 | [mobile/claimlens_mobile/test/signup_navigation_test.dart](../mobile/claimlens_mobile/test/signup_navigation_test.dart) | Checks navigation between sign-in and client registration. |
 | [mobile/claimlens_mobile/test/staff_review_layout_test.dart](../mobile/claimlens_mobile/test/staff_review_layout_test.dart) | Checks staff review scrolling and validation of fields that move off screen. |
+| [mobile/claimlens_mobile/test/upload_progress_test.dart](../mobile/claimlens_mobile/test/upload_progress_test.dart) | Checks transfer progress, server-saving indicators, and resetting progress before an upload retry. |
 | [mobile/claimlens_mobile/test/workspace_navigation_test.dart](../mobile/claimlens_mobile/test/workspace_navigation_test.dart) | Checks role-specific workspace navigation and the options shown for each account. |
 
 ### Handwriting experiment code

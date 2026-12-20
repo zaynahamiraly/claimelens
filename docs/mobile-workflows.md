@@ -62,6 +62,16 @@ has been enabled by these screens.
 
 ## Verification
 
+The upload screen separates preparing files, sending bytes, saving documents, and
+saving claim details. A percentage is shown only while bytes are being sent; once
+the transfer ends, saving uses an indeterminate indicator until the server replies.
+The API writes document records, upload audit events, and the upload-complete flag
+in one checked Firestore transaction. OCR runs as a separate step afterward.
+The upload regression tests cover a delayed server reply, resetting progress on
+retry, document ownership, stale claim states, audit IDs, and cleanup after failure.
+On 20 December 2026, the suites passed 50 Flutter tests and 134 API tests, with eight
+API integration tests skipped. These checks do not measure live upload latency.
+
 `services/api/tests/test_workflow.py` checks role boundaries and state transitions.
 The opt-in Firebase integration test creates disposable accounts and walks through
 upload, extraction, confirmation, assignment, information response with evidence,

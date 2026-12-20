@@ -242,10 +242,7 @@ async def create_claim(
             storage_path = f"{user.id}/{claim['id']}/{uuid.uuid4().hex}-{safe_name}"
             await gateway.upload(storage_path, content, upload.content_type)
             uploaded_paths.append(storage_path)
-            inserted = await gateway.records(
-                "POST",
-                "claim_documents",
-                json={
+            documents.append({
                     "claim_id": claim["id"],
                     "uploaded_by": user.id,
                     "document_type": "UNKNOWN",
@@ -254,29 +251,9 @@ async def create_claim(
                     "mime_type": upload.content_type,
                     "size_bytes": len(content),
                     "content_sha256": hashlib.sha256(content).hexdigest(),
-                },
-            )
-            documents.append(inserted[0])
-            await gateway.records(
-                "POST",
-                "audit_events",
-                json={
-                    "claim_id": claim["id"],
-                    "actor_id": user.id,
-                    "event_type": "DOCUMENT_UPLOADED",
-                    "metadata": {"document_id": inserted[0]["id"], "name": original},
-                },
-            )
-        await gateway.records(
-            "POST",
-            "audit_events",
-            json={
-                "claim_id": claim["id"],
-                "actor_id": user.id,
-                "event_type": "CLAIM_CREATED",
-                "metadata": {"document_count": len(documents)},
-            },
-        )
+                })
+        # Publish document records, audit events, and completion in one transaction.
+        documents = await gateway.complete_upload(claim["id"], documents)
     except Exception:
         try:
             await gateway.delete_objects(uploaded_paths)
@@ -286,13 +263,6 @@ async def create_claim(
         except Exception:
             pass
         raise
-    await gateway.records(
-        "PATCH",
-        "claims",
-        service=True,
-        params={"id": f"eq.{claim['id']}"},
-        json={"upload_complete": True},
-    )
     return ClaimDetails(
         **summary(claim).model_dump(),
         documents=[ClaimDocument(**document, fields=[]) for document in documents],

@@ -946,7 +946,7 @@ cryptography==50.0.2
 
 | `mobile/claimlens_mobile/lib/screens/login_screen.dart` | 187 |
 
-| `mobile/claimlens_mobile/lib/screens/new_claim_screen.dart` | 329 |
+| `mobile/claimlens_mobile/lib/screens/new_claim_screen.dart` | 360 |
 
 | `mobile/claimlens_mobile/lib/screens/password_recovery_screen.dart` | 125 |
 
@@ -998,7 +998,7 @@ cryptography==50.0.2
 
 | `services/api/app/extraction.py` | 430 |
 
-| `services/api/app/firebase.py` | 527 |
+| `services/api/app/firebase.py` | 579 |
 
 | `services/api/app/hardening.py` | 80 |
 
@@ -1024,7 +1024,7 @@ cryptography==50.0.2
 
 | `services/api/app/routers/claim_tools.py` | 339 |
 
-| `services/api/app/routers/claims.py` | 475 |
+| `services/api/app/routers/claims.py` | 445 |
 
 | `services/api/app/routers/profile.py` | 122 |
 
