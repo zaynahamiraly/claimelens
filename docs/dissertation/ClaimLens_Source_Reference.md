@@ -2,7 +2,7 @@
 
 Generated from the local working tree. This is an implementation reference, not evidence of production deployment.
 
-Parent Git revision: `d904e9cc9616c77a928ef60049d13455cfa784dc`. Working-tree changes may be newer; SHA-256 hashes below identify the exact files.
+Parent Git revision: `c78d2da8d4d9dd00e29c4f6d9ff520ef2e6e75e5`. Working-tree changes may be newer; SHA-256 hashes below identify the exact files.
 
 Read ClaimLens_Project_Portfolio.md first. Source lines are exact UTF-8 text, prefixed with line numbers. Private environment files, service-account keys, SDK client configuration, runtime data, uploads and test credentials are excluded. Use this reference to explain code; never infer unimplemented features from function names.
 
@@ -4591,9 +4591,9 @@ Symbols: `LoginScreen`: L14; `_LoginScreenState`: L21
 
 ## mobile/claimlens_mobile/lib/screens/new_claim_screen.dart
 
-360 lines. SHA-256: `b989259a48b1844ec918e23c73a4f590b4501812b9c66dea355db5f9fa5b4f29`.
+408 lines. SHA-256: `34910d07751496b0c8ed056b510eddd896b8a06032163f72311aa0804004a9e9`.
 
-Symbols: `NewClaimScreen`: L21; `_NewClaimScreenState`: L28
+Symbols: `NewClaimScreen`: L23; `_NewClaimScreenState`: L30
 
 ```dart
 0001 | // File purpose: Collects claim details and files from the camera, photo library, or file picker.
@@ -4615,347 +4615,395 @@ Symbols: `NewClaimScreen`: L21; `_NewClaimScreenState`: L28
 0017 | // File transfer and server saving are different tasks; only transfer has a percentage.
 0018 | enum _UploadStage { preparing, sending, savingDocuments, savingDetails }
 0019 |
-0020 | // Defines the new claim screen used in this part of the app.
-0021 | class NewClaimScreen extends StatefulWidget {
-0022 |   const NewClaimScreen({super.key});
-0023 |   @override
-0024 |   State<NewClaimScreen> createState() => _NewClaimScreenState();
-0025 | }
-0026 |
-0027 | // Keeps the changing values and actions for this screen or widget.
-0028 | class _NewClaimScreenState extends State<NewClaimScreen> {
-0029 |   final documents = <SelectedDocument>[];
-0030 |   final picker = ImagePicker();
-0031 |   bool busy = false;
-0032 |   String? error;
-0033 |   final member = TextEditingController(),
-0034 |       policy = TextEditingController(),
-0035 |       description = TextEditingController();
-0036 |   DateTime? treatmentDate;
-0037 |   double? progress;
-0038 |   _UploadStage uploadStage = _UploadStage.preparing;
-0039 |   String? draftReference;
-0040 |   final requestKey =
-0041 |       List.generate(32, (_) => Random.secure().nextInt(16).toRadixString(16))
-0042 |           .join();
-0043 |   // Release controllers, timers, or listeners owned by this screen when it closes.
-0044 |   @override
-0045 |   void dispose() {
-0046 |     member.dispose();
-0047 |     policy.dispose();
-0048 |     description.dispose();
-0049 |     super.dispose();
-0050 |   }
-0051 |
-0052 |   // Match the filename extension to an allowed document content type.
-0053 |   String _mime(String name) {
-0054 |     final lower = name.toLowerCase();
-0055 |     if (lower.endsWith('.pdf')) return 'application/pdf';
-0056 |     if (lower.endsWith('.docx')) {
-0057 |       return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-0058 |     }
-0059 |     if (lower.endsWith('.png')) return 'image/png';
-0060 |     return 'image/jpeg';
-0061 |   }
-0062 |
-0063 |   // Let the user select supported documents from the phone's files.
-0064 |   Future<void> _pickFiles() async {
-0065 |     final result = await FilePicker.platform.pickFiles(
-0066 |       allowMultiple: true,
-0067 |       withData: true,
-0068 |       type: FileType.custom,
-0069 |       allowedExtensions: ['pdf', 'docx', 'png', 'jpg', 'jpeg'],
-0070 |     );
-0071 |     if (result == null) return;
-0072 |     setState(() {
-0073 |       for (final file in result.files) {
-0074 |         if (file.bytes != null) {
-0075 |           documents.add(
-0076 |             SelectedDocument(
-0077 |               name: file.name,
-0078 |               mimeType: _mime(file.name),
-0079 |               bytes: file.bytes!,
-0080 |             ),
-0081 |           );
-0082 |         }
-0083 |       }
-0084 |     });
-0085 |   }
-0086 |
-0087 |   // Read camera or library images and prepare them as uploadable documents.
-0088 |   Future<void> _pickImages(ImageSource source) async {
-0089 |     final List<XFile> images;
-0090 |     if (source == ImageSource.gallery) {
-0091 |       images = await picker.pickMultiImage(
-0092 |           imageQuality: 90, maxWidth: 2500, maxHeight: 2500);
-0093 |     } else {
-0094 |       final image = await picker.pickImage(
-0095 |           source: source, imageQuality: 90, maxWidth: 2500, maxHeight: 2500);
-0096 |       images = image == null ? [] : [image];
-0097 |     }
-0098 |     final selected = <SelectedDocument>[];
-0099 |     for (final image in images) {
-0100 |       selected.add(
-0101 |         SelectedDocument(
-0102 |           name: image.name,
-0103 |           mimeType: _mime(image.name),
-0104 |           bytes: await image.readAsBytes(),
-0105 |         ),
-0106 |       );
-0107 |     }
-0108 |     setState(() => documents.addAll(selected));
-0109 |   }
-0110 |
-0111 |   // Validate the form, upload a draft, and optionally open OCR processing.
-0112 |   Future<void> _submit({bool extract = true}) async {
-0113 |     // Check the file count and size before sending anything to the server.
-0114 |     if (documents.isEmpty) {
-0115 |       setState(() => error = 'Add at least one claim document.');
-0116 |       return;
-0117 |     }
-0118 |     if (documents.length > 10) {
-0119 |       setState(() => error = 'A claim can contain up to 10 documents.');
-0120 |       return;
-0121 |     }
-0122 |     final oversized = documents
-0123 |         .where((document) => document.bytes.length > 10 * 1024 * 1024)
-0124 |         .toList();
-0125 |     if (oversized.isNotEmpty) {
-0126 |       setState(() => error = '${oversized.first.name} is larger than 10 MB.');
-0127 |       return;
-0128 |     }
-0129 |     setState(() {
-0130 |       busy = true;
-0131 |       error = null;
-0132 |       progress = null;
-0133 |       uploadStage = draftReference == null
-0134 |           ? _UploadStage.preparing
-0135 |           : _UploadStage.savingDetails;
-0136 |     });
-0137 |     try {
-0138 |       final service = context.read<ClaimsProvider>().service;
-0139 |       final api = workspaceApi(context);
-0140 |       if (draftReference == null) {
-0141 |         // Keep the draft reference so a later retry can reuse this upload.
-0142 |         final claim = await service.create(documents, requestKey: requestKey,
-0143 |             onSendProgress: (sent, total) {
-0144 |           if (mounted) {
-0145 |             setState(() {
-0146 |               // Sending all bytes does not mean the server has finished saving.
-0147 |               progress = total > 0 ? (sent / total).clamp(0.0, 1.0) : null;
-0148 |               uploadStage = total > 0 && sent >= total
-0149 |                   ? _UploadStage.savingDocuments
-0150 |                   : _UploadStage.sending;
-0151 |             });
-0152 |           }
-0153 |         });
-0154 |         draftReference = claim.reference;
-0155 |       }
-0156 |       if (!mounted) return;
-0157 |       setState(() => uploadStage = _UploadStage.savingDetails);
-0158 |       await api.put<dynamic>('/claims/$draftReference/information', data: {
-0159 |         'member_number': member.text.trim(),
-0160 |         'policy_number': policy.text.trim(),
-0161 |         'description': description.text.trim(),
-0162 |         'treatment_date': treatmentDate?.toIso8601String().substring(0, 10)
-0163 |       });
-0164 |       if (!mounted) return;
-0165 |       // Continue to OCR, or show the saved draft when extraction was not requested.
-0166 |       Navigator.pushReplacement(
-0167 |         context,
-0168 |         MaterialPageRoute(
-0169 |           builder: (_) => extract
-0170 |               ? ProcessingScreen(reference: draftReference!)
-0171 |               : ClaimDetailsScreen(reference: draftReference!),
-0172 |         ),
-0173 |       );
-0174 |     } catch (exception) {
-0175 |       if (mounted) setState(() => error = readableApiError(exception));
-0176 |     } finally {
-0177 |       if (mounted) setState(() => busy = false);
-0178 |     }
-0179 |   }
-0180 |
-0181 |   // Build the visible layout from the current values and connect its user actions.
-0182 |   @override
-0183 |   Widget build(BuildContext context) => Scaffold(
-0184 |         appBar: AppBar(title: const Text('New claim')),
-0185 |         body: ListView(
-0186 |           padding: EdgeInsets.fromLTRB(
-0187 |               16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
-0188 |           children: [
-0189 |             Text(
-0190 |               'Upload every document for this claim',
-0191 |               style: Theme.of(
-0192 |                 context,
-0193 |               ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
-0194 |             ),
-0195 |             const SizedBox(height: 8),
-0196 |             const Text(
-0197 |               'Add invoices, receipts, pharmacy documents, medical certificates, memos, claim forms, or other supporting evidence. OCR will propose values; you will confirm them before submission.',
-0198 |             ),
-0199 |             const SizedBox(height: 20),
-0200 |             TextField(
-0201 |                 controller: member,
-0202 |                 decoration: const InputDecoration(
-0203 |                     labelText: 'Member number (if applicable)')),
-0204 |             const SizedBox(height: 14),
-0205 |             TextField(
-0206 |                 controller: policy,
-0207 |                 decoration: const InputDecoration(
-0208 |                     labelText: 'Policy number (if applicable)')),
-0209 |             const SizedBox(height: 14),
-0210 |             ListTile(
-0211 |                 contentPadding: EdgeInsets.zero,
-0212 |                 leading: const Icon(Icons.calendar_today_outlined),
-0213 |                 title: const Text('Treatment date'),
-0214 |                 subtitle: Text(treatmentDate == null
-0215 |                     ? 'Choose a date'
-0216 |                     : treatmentDate!.toIso8601String().substring(0, 10)),
-0217 |                 trailing: const Icon(Icons.chevron_right),
-0218 |                 onTap: busy
-0219 |                     ? null
-0220 |                     : () async {
-0221 |                         final chosen = await showDatePicker(
-0222 |                             context: context,
-0223 |                             firstDate: DateTime(2000),
-0224 |                             lastDate: DateTime.now(),
-0225 |                             initialDate: treatmentDate ?? DateTime.now());
-0226 |                         if (chosen != null && mounted) {
-0227 |                           setState(() => treatmentDate = chosen);
-0228 |                         }
-0229 |                       }),
-0230 |             const SizedBox(height: 14),
-0231 |             TextField(
-0232 |                 controller: description,
-0233 |                 maxLines: 3,
-0234 |                 maxLength: 2000,
-0235 |                 decoration: const InputDecoration(
-0236 |                     labelText: 'What is this claim for?',
-0237 |                     alignLabelWithHint: true)),
-0238 |             TextButton.icon(
-0239 |                 onPressed: () => Navigator.push(context,
-0240 |                     MaterialPageRoute(builder: (_) => const HelpScreen())),
-0241 |                 icon: const Icon(Icons.checklist),
-0242 |                 label: const Text('View document requirements')),
-0243 |             const SizedBox(height: 20),
-0244 |             Wrap(spacing: 8, runSpacing: 8, children: [
-0245 |               OutlinedButton.icon(
-0246 |                   onPressed:
-0247 |                       busy ? null : () => _pickImages(ImageSource.camera),
-0248 |                   icon: const Icon(Icons.camera_alt_outlined),
-0249 |                   label: const Text('Camera')),
-0250 |               OutlinedButton.icon(
-0251 |                   onPressed:
-0252 |                       busy ? null : () => _pickImages(ImageSource.gallery),
-0253 |                   icon: const Icon(Icons.photo_library_outlined),
-0254 |                   label: const Text('Gallery')),
-0255 |             ]),
-0256 |             const SizedBox(height: 8),
-0257 |             OutlinedButton.icon(
-0258 |               onPressed: busy ? null : _pickFiles,
-0259 |               icon: const Icon(Icons.attach_file),
-0260 |               label: const Padding(
-0261 |                 padding: EdgeInsets.symmetric(vertical: 12),
-0262 |                 child: Text('PDF, Word, or image files'),
-0263 |               ),
-0264 |             ),
-0265 |             const SizedBox(height: 20),
-0266 |             Text(
-0267 |               '${documents.length} document${documents.length == 1 ? '' : 's'} selected',
-0268 |               style: Theme.of(
-0269 |                 context,
-0270 |               ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-0271 |             ),
-0272 |             const SizedBox(height: 8),
-0273 |             if (documents.isEmpty)
-0274 |               const Card(
-0275 |                 child: Padding(
-0276 |                   padding: EdgeInsets.all(20),
-0277 |                   child: Text('No documents selected yet.'),
-0278 |                 ),
-0279 |               ),
-0280 |             ...documents.asMap().entries.map(
-0281 |                   (entry) => Card(
-0282 |                     margin: const EdgeInsets.only(bottom: 8),
-0283 |                     child: ListTile(
-0284 |                       leading: const Icon(Icons.description_outlined),
-0285 |                       title: Text(
-0286 |                         entry.value.name,
-0287 |                         maxLines: 2,
-0288 |                         overflow: TextOverflow.ellipsis,
-0289 |                       ),
-0290 |                       subtitle: Text(
-0291 |                         '${(entry.value.bytes.length / 1024).toStringAsFixed(0)} KB',
-0292 |                       ),
-0293 |                       trailing: IconButton(
-0294 |                         onPressed: busy
-0295 |                             ? null
-0296 |                             : () =>
-0297 |                                 setState(() => documents.removeAt(entry.key)),
-0298 |                         icon: const Icon(Icons.close),
-0299 |                       ),
-0300 |                     ),
-0301 |                   ),
-0302 |                 ),
-0303 |             if (error != null)
-0304 |               Padding(
-0305 |                 padding: const EdgeInsets.symmetric(vertical: 8),
-0306 |                 child: Text(
-0307 |                   error!,
-0308 |                   style: TextStyle(color: Theme.of(context).colorScheme.error),
-0309 |                 ),
-0310 |               ),
-0311 |             const SizedBox(height: 12),
-0312 |             FilledButton.icon(
-0313 |               onPressed: busy ? null : () => _submit(),
-0314 |               icon: busy
-0315 |                   ? const SizedBox.square(
-0316 |                       dimension: 18,
-0317 |                       child: CircularProgressIndicator(strokeWidth: 2),
-0318 |                     )
-0319 |                   : const Icon(Icons.cloud_upload_outlined),
-0320 |               label: const Padding(
-0321 |                 padding: EdgeInsets.symmetric(vertical: 14),
-0322 |                 child: Text('Upload and extract'),
-0323 |               ),
-0324 |             ),
-0325 |             if (busy)
-0326 |               Padding(
-0327 |                   padding: const EdgeInsets.symmetric(vertical: 12),
-0328 |                   child: Column(children: [
-0329 |                     LinearProgressIndicator(
-0330 |                         value: uploadStage == _UploadStage.sending
-0331 |                             ? progress
-0332 |                             : null),
-0333 |                     const SizedBox(height: 8),
-0334 |                     Text(switch (uploadStage) {
-0335 |                       _UploadStage.preparing => 'Preparing documents...',
-0336 |                       _UploadStage.sending => progress == null
-0337 |                           ? 'Uploading documents...'
-0338 |                           : 'Uploading documents ${(progress! * 100).floor()}%',
-0339 |                       _UploadStage.savingDocuments =>
-0340 |                         'Files sent. Saving your draft...',
-0341 |                       _UploadStage.savingDetails => 'Saving claim details...',
-0342 |                     }),
-0343 |                     const SizedBox(height: 6),
-0344 |                     Text(
-0345 |                       uploadStage == _UploadStage.savingDocuments ||
-0346 |                               uploadStage == _UploadStage.savingDetails
-0347 |                           ? 'Please keep this screen open while the server confirms your saved draft.'
-0348 |                           : 'Document reading starts after your draft is saved.',
-0349 |                       textAlign: TextAlign.center,
-0350 |                     ),
-0351 |                   ])),
-0352 |             const SizedBox(height: 12),
-0353 |             OutlinedButton.icon(
-0354 |                 onPressed: busy ? null : () => _submit(extract: false),
-0355 |                 icon: const Icon(Icons.save_outlined),
-0356 |                 label: const Text('Save draft for later')),
-0357 |           ],
-0358 |         ),
-0359 |       );
-0360 | }
+0020 | enum _DocumentSource { camera, gallery, files }
+0021 |
+0022 | // Defines the new claim screen used in this part of the app.
+0023 | class NewClaimScreen extends StatefulWidget {
+0024 |   const NewClaimScreen({super.key});
+0025 |   @override
+0026 |   State<NewClaimScreen> createState() => _NewClaimScreenState();
+0027 | }
+0028 |
+0029 | // Keeps the changing values and actions for this screen or widget.
+0030 | class _NewClaimScreenState extends State<NewClaimScreen> {
+0031 |   final documents = <SelectedDocument>[];
+0032 |   final picker = ImagePicker();
+0033 |   bool busy = false;
+0034 |   String? error;
+0035 |   final member = TextEditingController(),
+0036 |       policy = TextEditingController(),
+0037 |       description = TextEditingController();
+0038 |   DateTime? treatmentDate;
+0039 |   double? progress;
+0040 |   _UploadStage uploadStage = _UploadStage.preparing;
+0041 |   String? draftReference;
+0042 |   final requestKey =
+0043 |       List.generate(32, (_) => Random.secure().nextInt(16).toRadixString(16))
+0044 |           .join();
+0045 |   // Release controllers, timers, or listeners owned by this screen when it closes.
+0046 |   @override
+0047 |   void dispose() {
+0048 |     member.dispose();
+0049 |     policy.dispose();
+0050 |     description.dispose();
+0051 |     super.dispose();
+0052 |   }
+0053 |
+0054 |   // Match the filename extension to an allowed document content type.
+0055 |   String _mime(String name) {
+0056 |     final lower = name.toLowerCase();
+0057 |     if (lower.endsWith('.pdf')) return 'application/pdf';
+0058 |     if (lower.endsWith('.docx')) {
+0059 |       return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+0060 |     }
+0061 |     if (lower.endsWith('.png')) return 'image/png';
+0062 |     return 'image/jpeg';
+0063 |   }
+0064 |
+0065 |   // Let the user select supported documents from the phone's files.
+0066 |   Future<void> _pickFiles() async {
+0067 |     final result = await FilePicker.platform.pickFiles(
+0068 |       allowMultiple: true,
+0069 |       withData: true,
+0070 |       type: FileType.custom,
+0071 |       allowedExtensions: ['pdf', 'docx', 'png', 'jpg', 'jpeg'],
+0072 |     );
+0073 |     if (result == null) return;
+0074 |     if (!mounted) return;
+0075 |     setState(() {
+0076 |       for (final file in result.files) {
+0077 |         if (file.bytes != null) {
+0078 |           documents.add(
+0079 |             SelectedDocument(
+0080 |               name: file.name,
+0081 |               mimeType: _mime(file.name),
+0082 |               bytes: file.bytes!,
+0083 |             ),
+0084 |           );
+0085 |         }
+0086 |       }
+0087 |     });
+0088 |   }
+0089 |
+0090 |   // Read camera or library images and prepare them as uploadable documents.
+0091 |   Future<void> _pickImages(ImageSource source) async {
+0092 |     final List<XFile> images;
+0093 |     if (source == ImageSource.gallery) {
+0094 |       images = await picker.pickMultiImage(
+0095 |           imageQuality: 90, maxWidth: 2500, maxHeight: 2500);
+0096 |     } else {
+0097 |       final image = await picker.pickImage(
+0098 |           source: source, imageQuality: 90, maxWidth: 2500, maxHeight: 2500);
+0099 |       images = image == null ? [] : [image];
+0100 |     }
+0101 |     final selected = <SelectedDocument>[];
+0102 |     for (final image in images) {
+0103 |       selected.add(
+0104 |         SelectedDocument(
+0105 |           name: image.name,
+0106 |           mimeType: _mime(image.name),
+0107 |           bytes: await image.readAsBytes(),
+0108 |         ),
+0109 |       );
+0110 |     }
+0111 |     if (mounted) setState(() => documents.addAll(selected));
+0112 |   }
+0113 |
+0114 |   // Offer all document sources in one short menu instead of filling the page with buttons.
+0115 |   Future<void> _addDocuments() async {
+0116 |     final source = await showModalBottomSheet<_DocumentSource>(
+0117 |       context: context,
+0118 |       builder: (context) => SafeArea(
+0119 |         child: Padding(
+0120 |           padding: const EdgeInsets.symmetric(vertical: 12),
+0121 |           child: Column(mainAxisSize: MainAxisSize.min, children: [
+0122 |             ListTile(
+0123 |                 leading: const Icon(Icons.camera_alt_outlined),
+0124 |                 title: const Text('Take a photo'),
+0125 |                 onTap: () => Navigator.pop(context, _DocumentSource.camera)),
+0126 |             ListTile(
+0127 |                 leading: const Icon(Icons.photo_library_outlined),
+0128 |                 title: const Text('Choose photos'),
+0129 |                 onTap: () => Navigator.pop(context, _DocumentSource.gallery)),
+0130 |             ListTile(
+0131 |                 leading: const Icon(Icons.attach_file),
+0132 |                 title: const Text('Choose files'),
+0133 |                 subtitle: const Text('PDF, Word or images'),
+0134 |                 onTap: () => Navigator.pop(context, _DocumentSource.files)),
+0135 |           ]),
+0136 |         ),
+0137 |       ),
+0138 |     );
+0139 |     if (!mounted || source == null) return;
+0140 |     switch (source) {
+0141 |       case _DocumentSource.camera:
+0142 |         await _pickImages(ImageSource.camera);
+0143 |       case _DocumentSource.gallery:
+0144 |         await _pickImages(ImageSource.gallery);
+0145 |       case _DocumentSource.files:
+0146 |         await _pickFiles();
+0147 |     }
+0148 |   }
+0149 |
+0150 |   // Validate the form, upload a draft, and optionally open OCR processing.
+0151 |   Future<void> _submit({bool extract = true}) async {
+0152 |     // Check the file count and size before sending anything to the server.
+0153 |     if (documents.isEmpty) {
+0154 |       setState(() => error = 'Add at least one claim document.');
+0155 |       return;
+0156 |     }
+0157 |     if (documents.length > 10) {
+0158 |       setState(() => error = 'A claim can contain up to 10 documents.');
+0159 |       return;
+0160 |     }
+0161 |     final oversized = documents
+0162 |         .where((document) => document.bytes.length > 10 * 1024 * 1024)
+0163 |         .toList();
+0164 |     if (oversized.isNotEmpty) {
+0165 |       setState(() => error = '${oversized.first.name} is larger than 10 MB.');
+0166 |       return;
+0167 |     }
+0168 |     setState(() {
+0169 |       busy = true;
+0170 |       error = null;
+0171 |       progress = null;
+0172 |       uploadStage = draftReference == null
+0173 |           ? _UploadStage.preparing
+0174 |           : _UploadStage.savingDetails;
+0175 |     });
+0176 |     try {
+0177 |       final service = context.read<ClaimsProvider>().service;
+0178 |       final api = workspaceApi(context);
+0179 |       if (draftReference == null) {
+0180 |         // Keep the draft reference so a later retry can reuse this upload.
+0181 |         final claim = await service.create(documents, requestKey: requestKey,
+0182 |             onSendProgress: (sent, total) {
+0183 |           if (mounted) {
+0184 |             setState(() {
+0185 |               // Sending all bytes does not mean the server has finished saving.
+0186 |               progress = total > 0 ? (sent / total).clamp(0.0, 1.0) : null;
+0187 |               uploadStage = total > 0 && sent >= total
+0188 |                   ? _UploadStage.savingDocuments
+0189 |                   : _UploadStage.sending;
+0190 |             });
+0191 |           }
+0192 |         });
+0193 |         draftReference = claim.reference;
+0194 |       }
+0195 |       if (!mounted) return;
+0196 |       setState(() => uploadStage = _UploadStage.savingDetails);
+0197 |       await api.put<dynamic>('/claims/$draftReference/information', data: {
+0198 |         'member_number': member.text.trim(),
+0199 |         'policy_number': policy.text.trim(),
+0200 |         'description': description.text.trim(),
+0201 |         'treatment_date': treatmentDate?.toIso8601String().substring(0, 10)
+0202 |       });
+0203 |       if (!mounted) return;
+0204 |       // Continue to OCR, or show the saved draft when extraction was not requested.
+0205 |       Navigator.pushReplacement(
+0206 |         context,
+0207 |         MaterialPageRoute(
+0208 |           builder: (_) => extract
+0209 |               ? ProcessingScreen(reference: draftReference!)
+0210 |               : ClaimDetailsScreen(reference: draftReference!),
+0211 |         ),
+0212 |       );
+0213 |     } catch (exception) {
+0214 |       if (mounted) setState(() => error = readableApiError(exception));
+0215 |     } finally {
+0216 |       if (mounted) setState(() => busy = false);
+0217 |     }
+0218 |   }
+0219 |
+0220 |   // Keep the main action visible while the client scrolls through documents or extra details.
+0221 |   Widget _submissionFooter(BuildContext context) => SafeArea(
+0222 |         top: false,
+0223 |         child: Padding(
+0224 |           padding: EdgeInsets.fromLTRB(
+0225 |               20, 12, 20, MediaQuery.viewInsetsOf(context).bottom > 0 ? 8 : 16),
+0226 |           child: Column(mainAxisSize: MainAxisSize.min, children: [
+0227 |             if (error != null) ...[
+0228 |               Text(error!,
+0229 |                   style: TextStyle(color: Theme.of(context).colorScheme.error)),
+0230 |               const SizedBox(height: 8),
+0231 |             ],
+0232 |             if (busy) ...[
+0233 |               LinearProgressIndicator(
+0234 |                   value: uploadStage == _UploadStage.sending ? progress : null),
+0235 |               const SizedBox(height: 8),
+0236 |               Text(
+0237 |                   switch (uploadStage) {
+0238 |                     _UploadStage.preparing => 'Preparing documents...',
+0239 |                     _UploadStage.sending => progress == null
+0240 |                         ? 'Uploading documents...'
+0241 |                         : 'Uploading documents ${(progress! * 100).floor()}%',
+0242 |                     _UploadStage.savingDocuments =>
+0243 |                       'Files sent. Saving your draft...',
+0244 |                     _UploadStage.savingDetails => 'Saving claim details...',
+0245 |                   },
+0246 |                   textAlign: TextAlign.center),
+0247 |               const SizedBox(height: 12),
+0248 |             ],
+0249 |             SizedBox(
+0250 |                 width: double.infinity,
+0251 |                 child: FilledButton.icon(
+0252 |                   onPressed: busy || documents.isEmpty ? null : () => _submit(),
+0253 |                   icon: busy
+0254 |                       ? const SizedBox.square(
+0255 |                           dimension: 18,
+0256 |                           child: CircularProgressIndicator(strokeWidth: 2))
+0257 |                       : const Icon(Icons.arrow_forward),
+0258 |                   label: const Text('Continue'),
+0259 |                 )),
+0260 |             if (!busy) ...[
+0261 |               const SizedBox(height: 8),
+0262 |               Text('Review the details before submitting.',
+0263 |                   textAlign: TextAlign.center,
+0264 |                   style: Theme.of(context).textTheme.bodySmall),
+0265 |             ],
+0266 |           ]),
+0267 |         ),
+0268 |       );
+0269 |
+0270 |   // Additional information stays available without interrupting document selection.
+0271 |   Widget _additionalDetails() => ExpansionTile(
+0272 |         title: const Text('Additional details'),
+0273 |         subtitle: const Text('Member, policy or treatment information'),
+0274 |         tilePadding: EdgeInsets.zero,
+0275 |         childrenPadding: const EdgeInsets.only(top: 8, bottom: 16),
+0276 |         maintainState: true,
+0277 |         children: [
+0278 |           TextField(
+0279 |               controller: member,
+0280 |               enabled: !busy,
+0281 |               decoration: const InputDecoration(labelText: 'Member number')),
+0282 |           const SizedBox(height: 14),
+0283 |           TextField(
+0284 |               controller: policy,
+0285 |               enabled: !busy,
+0286 |               decoration: const InputDecoration(labelText: 'Policy number')),
+0287 |           const SizedBox(height: 10),
+0288 |           ListTile(
+0289 |               contentPadding: EdgeInsets.zero,
+0290 |               leading: const Icon(Icons.calendar_today_outlined),
+0291 |               title: const Text('Treatment date'),
+0292 |               subtitle: Text(treatmentDate == null
+0293 |                   ? 'Choose a date'
+0294 |                   : treatmentDate!.toIso8601String().substring(0, 10)),
+0295 |               trailing: const Icon(Icons.chevron_right),
+0296 |               onTap: busy
+0297 |                   ? null
+0298 |                   : () async {
+0299 |                       final chosen = await showDatePicker(
+0300 |                           context: context,
+0301 |                           firstDate: DateTime(2000),
+0302 |                           lastDate: DateTime.now(),
+0303 |                           initialDate: treatmentDate ?? DateTime.now());
+0304 |                       if (chosen != null && mounted) {
+0305 |                         setState(() => treatmentDate = chosen);
+0306 |                       }
+0307 |                     }),
+0308 |           const SizedBox(height: 10),
+0309 |           TextField(
+0310 |               controller: description,
+0311 |               enabled: !busy,
+0312 |               minLines: 2,
+0313 |               maxLines: 4,
+0314 |               maxLength: 2000,
+0315 |               decoration: const InputDecoration(
+0316 |                   labelText: 'Notes', alignLabelWithHint: true)),
+0317 |         ],
+0318 |       );
+0319 |
+0320 |   // Show documents first, with help and draft saving available from the top bar.
+0321 |   @override
+0322 |   Widget build(BuildContext context) => Scaffold(
+0323 |         appBar: AppBar(title: const Text('New claim'), actions: [
+0324 |           IconButton(
+0325 |               tooltip: 'Help with documents',
+0326 |               onPressed: busy
+0327 |                   ? null
+0328 |                   : () => Navigator.push(context,
+0329 |                       MaterialPageRoute(builder: (_) => const HelpScreen())),
+0330 |               icon: const Icon(Icons.help_outline)),
+0331 |           PopupMenuButton<String>(
+0332 |               tooltip: 'More options',
+0333 |               enabled: !busy && documents.isNotEmpty,
+0334 |               onSelected: (_) => _submit(extract: false),
+0335 |               itemBuilder: (_) => const [
+0336 |                     PopupMenuItem(
+0337 |                         value: 'draft', child: Text('Save draft for later'))
+0338 |                   ]),
+0339 |         ]),
+0340 |         bottomNavigationBar: _submissionFooter(context),
+0341 |         body: ListView(
+0342 |             padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+0343 |             children: [
+0344 |               Text('Add your documents',
+0345 |                   style: Theme.of(context)
+0346 |                       .textTheme
+0347 |                       .headlineSmall
+0348 |                       ?.copyWith(fontWeight: FontWeight.w700)),
+0349 |               const SizedBox(height: 8),
+0350 |               const Text(
+0351 |                   'Take a photo or choose your receipts and supporting documents.'),
+0352 |               const SizedBox(height: 24),
+0353 |               if (documents.isEmpty)
+0354 |                 Card(
+0355 |                     child: Padding(
+0356 |                         padding: const EdgeInsets.all(24),
+0357 |                         child: Column(children: [
+0358 |                           Icon(Icons.receipt_long_outlined,
+0359 |                               size: 40,
+0360 |                               color: Theme.of(context).colorScheme.primary),
+0361 |                           const SizedBox(height: 16),
+0362 |                           OutlinedButton.icon(
+0363 |                               onPressed: busy ? null : _addDocuments,
+0364 |                               icon: const Icon(Icons.add),
+0365 |                               label: const Text('Add documents')),
+0366 |                           const SizedBox(height: 12),
+0367 |                           Text('Up to 10 files, 10 MB each',
+0368 |                               style: Theme.of(context).textTheme.bodySmall),
+0369 |                         ])))
+0370 |               else ...[
+0371 |                 Wrap(
+0372 |                     alignment: WrapAlignment.spaceBetween,
+0373 |                     crossAxisAlignment: WrapCrossAlignment.center,
+0374 |                     spacing: 12,
+0375 |                     children: [
+0376 |                       Text(
+0377 |                           '${documents.length} document${documents.length == 1 ? '' : 's'}',
+0378 |                           style: Theme.of(context).textTheme.titleMedium),
+0379 |                       TextButton.icon(
+0380 |                           onPressed: busy ? null : _addDocuments,
+0381 |                           icon: const Icon(Icons.add),
+0382 |                           label: const Text('Add documents')),
+0383 |                     ]),
+0384 |                 ...documents.asMap().entries.map((entry) => Padding(
+0385 |                     padding: const EdgeInsets.only(bottom: 8),
+0386 |                     child: Card(
+0387 |                         child: ListTile(
+0388 |                       leading: Icon(entry.value.mimeType.startsWith('image/')
+0389 |                           ? Icons.image_outlined
+0390 |                           : Icons.description_outlined),
+0391 |                       title: Text(entry.value.name,
+0392 |                           maxLines: 2, overflow: TextOverflow.ellipsis),
+0393 |                       subtitle: Text(
+0394 |                           '${(entry.value.bytes.length / 1024).toStringAsFixed(0)} KB'),
+0395 |                       trailing: IconButton(
+0396 |                           tooltip: 'Remove document',
+0397 |                           onPressed: busy
+0398 |                               ? null
+0399 |                               : () =>
+0400 |                                   setState(() => documents.removeAt(entry.key)),
+0401 |                           icon: const Icon(Icons.close)),
+0402 |                     )))),
+0403 |               ],
+0404 |               const SizedBox(height: 24),
+0405 |               _additionalDetails(),
+0406 |             ]),
+0407 |       );
+0408 | }
 ```
 
 ## mobile/claimlens_mobile/lib/screens/password_recovery_screen.dart

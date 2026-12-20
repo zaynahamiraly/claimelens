@@ -17,6 +17,8 @@ import '../services/workspace_service.dart';
 // File transfer and server saving are different tasks; only transfer has a percentage.
 enum _UploadStage { preparing, sending, savingDocuments, savingDetails }
 
+enum _DocumentSource { camera, gallery, files }
+
 // Defines the new claim screen used in this part of the app.
 class NewClaimScreen extends StatefulWidget {
   const NewClaimScreen({super.key});
@@ -69,6 +71,7 @@ class _NewClaimScreenState extends State<NewClaimScreen> {
       allowedExtensions: ['pdf', 'docx', 'png', 'jpg', 'jpeg'],
     );
     if (result == null) return;
+    if (!mounted) return;
     setState(() {
       for (final file in result.files) {
         if (file.bytes != null) {
@@ -105,7 +108,43 @@ class _NewClaimScreenState extends State<NewClaimScreen> {
         ),
       );
     }
-    setState(() => documents.addAll(selected));
+    if (mounted) setState(() => documents.addAll(selected));
+  }
+
+  // Offer all document sources in one short menu instead of filling the page with buttons.
+  Future<void> _addDocuments() async {
+    final source = await showModalBottomSheet<_DocumentSource>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            ListTile(
+                leading: const Icon(Icons.camera_alt_outlined),
+                title: const Text('Take a photo'),
+                onTap: () => Navigator.pop(context, _DocumentSource.camera)),
+            ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: const Text('Choose photos'),
+                onTap: () => Navigator.pop(context, _DocumentSource.gallery)),
+            ListTile(
+                leading: const Icon(Icons.attach_file),
+                title: const Text('Choose files'),
+                subtitle: const Text('PDF, Word or images'),
+                onTap: () => Navigator.pop(context, _DocumentSource.files)),
+          ]),
+        ),
+      ),
+    );
+    if (!mounted || source == null) return;
+    switch (source) {
+      case _DocumentSource.camera:
+        await _pickImages(ImageSource.camera);
+      case _DocumentSource.gallery:
+        await _pickImages(ImageSource.gallery);
+      case _DocumentSource.files:
+        await _pickFiles();
+    }
   }
 
   // Validate the form, upload a draft, and optionally open OCR processing.
@@ -178,183 +217,192 @@ class _NewClaimScreenState extends State<NewClaimScreen> {
     }
   }
 
-  // Build the visible layout from the current values and connect its user actions.
+  // Keep the main action visible while the client scrolls through documents or extra details.
+  Widget _submissionFooter(BuildContext context) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+              20, 12, 20, MediaQuery.viewInsetsOf(context).bottom > 0 ? 8 : 16),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            if (error != null) ...[
+              Text(error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              const SizedBox(height: 8),
+            ],
+            if (busy) ...[
+              LinearProgressIndicator(
+                  value: uploadStage == _UploadStage.sending ? progress : null),
+              const SizedBox(height: 8),
+              Text(
+                  switch (uploadStage) {
+                    _UploadStage.preparing => 'Preparing documents...',
+                    _UploadStage.sending => progress == null
+                        ? 'Uploading documents...'
+                        : 'Uploading documents ${(progress! * 100).floor()}%',
+                    _UploadStage.savingDocuments =>
+                      'Files sent. Saving your draft...',
+                    _UploadStage.savingDetails => 'Saving claim details...',
+                  },
+                  textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+            ],
+            SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: busy || documents.isEmpty ? null : () => _submit(),
+                  icon: busy
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.arrow_forward),
+                  label: const Text('Continue'),
+                )),
+            if (!busy) ...[
+              const SizedBox(height: 8),
+              Text('Review the details before submitting.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall),
+            ],
+          ]),
+        ),
+      );
+
+  // Additional information stays available without interrupting document selection.
+  Widget _additionalDetails() => ExpansionTile(
+        title: const Text('Additional details'),
+        subtitle: const Text('Member, policy or treatment information'),
+        tilePadding: EdgeInsets.zero,
+        childrenPadding: const EdgeInsets.only(top: 8, bottom: 16),
+        maintainState: true,
+        children: [
+          TextField(
+              controller: member,
+              enabled: !busy,
+              decoration: const InputDecoration(labelText: 'Member number')),
+          const SizedBox(height: 14),
+          TextField(
+              controller: policy,
+              enabled: !busy,
+              decoration: const InputDecoration(labelText: 'Policy number')),
+          const SizedBox(height: 10),
+          ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.calendar_today_outlined),
+              title: const Text('Treatment date'),
+              subtitle: Text(treatmentDate == null
+                  ? 'Choose a date'
+                  : treatmentDate!.toIso8601String().substring(0, 10)),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: busy
+                  ? null
+                  : () async {
+                      final chosen = await showDatePicker(
+                          context: context,
+                          firstDate: DateTime(2000),
+                          lastDate: DateTime.now(),
+                          initialDate: treatmentDate ?? DateTime.now());
+                      if (chosen != null && mounted) {
+                        setState(() => treatmentDate = chosen);
+                      }
+                    }),
+          const SizedBox(height: 10),
+          TextField(
+              controller: description,
+              enabled: !busy,
+              minLines: 2,
+              maxLines: 4,
+              maxLength: 2000,
+              decoration: const InputDecoration(
+                  labelText: 'Notes', alignLabelWithHint: true)),
+        ],
+      );
+
+  // Show documents first, with help and draft saving available from the top bar.
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('New claim')),
+        appBar: AppBar(title: const Text('New claim'), actions: [
+          IconButton(
+              tooltip: 'Help with documents',
+              onPressed: busy
+                  ? null
+                  : () => Navigator.push(context,
+                      MaterialPageRoute(builder: (_) => const HelpScreen())),
+              icon: const Icon(Icons.help_outline)),
+          PopupMenuButton<String>(
+              tooltip: 'More options',
+              enabled: !busy && documents.isNotEmpty,
+              onSelected: (_) => _submit(extract: false),
+              itemBuilder: (_) => const [
+                    PopupMenuItem(
+                        value: 'draft', child: Text('Save draft for later'))
+                  ]),
+        ]),
+        bottomNavigationBar: _submissionFooter(context),
         body: ListView(
-          padding: EdgeInsets.fromLTRB(
-              16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
-          children: [
-            Text(
-              'Upload every document for this claim',
-              style: Theme.of(
-                context,
-              ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Add invoices, receipts, pharmacy documents, medical certificates, memos, claim forms, or other supporting evidence. OCR will propose values; you will confirm them before submission.',
-            ),
-            const SizedBox(height: 20),
-            TextField(
-                controller: member,
-                decoration: const InputDecoration(
-                    labelText: 'Member number (if applicable)')),
-            const SizedBox(height: 14),
-            TextField(
-                controller: policy,
-                decoration: const InputDecoration(
-                    labelText: 'Policy number (if applicable)')),
-            const SizedBox(height: 14),
-            ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.calendar_today_outlined),
-                title: const Text('Treatment date'),
-                subtitle: Text(treatmentDate == null
-                    ? 'Choose a date'
-                    : treatmentDate!.toIso8601String().substring(0, 10)),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: busy
-                    ? null
-                    : () async {
-                        final chosen = await showDatePicker(
-                            context: context,
-                            firstDate: DateTime(2000),
-                            lastDate: DateTime.now(),
-                            initialDate: treatmentDate ?? DateTime.now());
-                        if (chosen != null && mounted) {
-                          setState(() => treatmentDate = chosen);
-                        }
-                      }),
-            const SizedBox(height: 14),
-            TextField(
-                controller: description,
-                maxLines: 3,
-                maxLength: 2000,
-                decoration: const InputDecoration(
-                    labelText: 'What is this claim for?',
-                    alignLabelWithHint: true)),
-            TextButton.icon(
-                onPressed: () => Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => const HelpScreen())),
-                icon: const Icon(Icons.checklist),
-                label: const Text('View document requirements')),
-            const SizedBox(height: 20),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              OutlinedButton.icon(
-                  onPressed:
-                      busy ? null : () => _pickImages(ImageSource.camera),
-                  icon: const Icon(Icons.camera_alt_outlined),
-                  label: const Text('Camera')),
-              OutlinedButton.icon(
-                  onPressed:
-                      busy ? null : () => _pickImages(ImageSource.gallery),
-                  icon: const Icon(Icons.photo_library_outlined),
-                  label: const Text('Gallery')),
-            ]),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: busy ? null : _pickFiles,
-              icon: const Icon(Icons.attach_file),
-              label: const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: Text('PDF, Word, or image files'),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              '${documents.length} document${documents.length == 1 ? '' : 's'} selected',
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 8),
-            if (documents.isEmpty)
-              const Card(
-                child: Padding(
-                  padding: EdgeInsets.all(20),
-                  child: Text('No documents selected yet.'),
-                ),
-              ),
-            ...documents.asMap().entries.map(
-                  (entry) => Card(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    child: ListTile(
-                      leading: const Icon(Icons.description_outlined),
-                      title: Text(
-                        entry.value.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+            children: [
+              Text('Add your documents',
+                  style: Theme.of(context)
+                      .textTheme
+                      .headlineSmall
+                      ?.copyWith(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              const Text(
+                  'Take a photo or choose your receipts and supporting documents.'),
+              const SizedBox(height: 24),
+              if (documents.isEmpty)
+                Card(
+                    child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(children: [
+                          Icon(Icons.receipt_long_outlined,
+                              size: 40,
+                              color: Theme.of(context).colorScheme.primary),
+                          const SizedBox(height: 16),
+                          OutlinedButton.icon(
+                              onPressed: busy ? null : _addDocuments,
+                              icon: const Icon(Icons.add),
+                              label: const Text('Add documents')),
+                          const SizedBox(height: 12),
+                          Text('Up to 10 files, 10 MB each',
+                              style: Theme.of(context).textTheme.bodySmall),
+                        ])))
+              else ...[
+                Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 12,
+                    children: [
+                      Text(
+                          '${documents.length} document${documents.length == 1 ? '' : 's'}',
+                          style: Theme.of(context).textTheme.titleMedium),
+                      TextButton.icon(
+                          onPressed: busy ? null : _addDocuments,
+                          icon: const Icon(Icons.add),
+                          label: const Text('Add documents')),
+                    ]),
+                ...documents.asMap().entries.map((entry) => Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Card(
+                        child: ListTile(
+                      leading: Icon(entry.value.mimeType.startsWith('image/')
+                          ? Icons.image_outlined
+                          : Icons.description_outlined),
+                      title: Text(entry.value.name,
+                          maxLines: 2, overflow: TextOverflow.ellipsis),
                       subtitle: Text(
-                        '${(entry.value.bytes.length / 1024).toStringAsFixed(0)} KB',
-                      ),
+                          '${(entry.value.bytes.length / 1024).toStringAsFixed(0)} KB'),
                       trailing: IconButton(
-                        onPressed: busy
-                            ? null
-                            : () =>
-                                setState(() => documents.removeAt(entry.key)),
-                        icon: const Icon(Icons.close),
-                      ),
-                    ),
-                  ),
-                ),
-            if (error != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text(
-                  error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ),
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              onPressed: busy ? null : () => _submit(),
-              icon: busy
-                  ? const SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.cloud_upload_outlined),
-              label: const Padding(
-                padding: EdgeInsets.symmetric(vertical: 14),
-                child: Text('Upload and extract'),
-              ),
-            ),
-            if (busy)
-              Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Column(children: [
-                    LinearProgressIndicator(
-                        value: uploadStage == _UploadStage.sending
-                            ? progress
-                            : null),
-                    const SizedBox(height: 8),
-                    Text(switch (uploadStage) {
-                      _UploadStage.preparing => 'Preparing documents...',
-                      _UploadStage.sending => progress == null
-                          ? 'Uploading documents...'
-                          : 'Uploading documents ${(progress! * 100).floor()}%',
-                      _UploadStage.savingDocuments =>
-                        'Files sent. Saving your draft...',
-                      _UploadStage.savingDetails => 'Saving claim details...',
-                    }),
-                    const SizedBox(height: 6),
-                    Text(
-                      uploadStage == _UploadStage.savingDocuments ||
-                              uploadStage == _UploadStage.savingDetails
-                          ? 'Please keep this screen open while the server confirms your saved draft.'
-                          : 'Document reading starts after your draft is saved.',
-                      textAlign: TextAlign.center,
-                    ),
-                  ])),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-                onPressed: busy ? null : () => _submit(extract: false),
-                icon: const Icon(Icons.save_outlined),
-                label: const Text('Save draft for later')),
-          ],
-        ),
+                          tooltip: 'Remove document',
+                          onPressed: busy
+                              ? null
+                              : () =>
+                                  setState(() => documents.removeAt(entry.key)),
+                          icon: const Icon(Icons.close)),
+                    )))),
+              ],
+              const SizedBox(height: 24),
+              _additionalDetails(),
+            ]),
       );
 }

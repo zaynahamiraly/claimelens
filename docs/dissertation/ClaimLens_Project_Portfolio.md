@@ -946,7 +946,7 @@ cryptography==50.0.2
 
 | `mobile/claimlens_mobile/lib/screens/login_screen.dart` | 187 |
 
-| `mobile/claimlens_mobile/lib/screens/new_claim_screen.dart` | 360 |
+| `mobile/claimlens_mobile/lib/screens/new_claim_screen.dart` | 408 |
 
 | `mobile/claimlens_mobile/lib/screens/password_recovery_screen.dart` | 125 |
 

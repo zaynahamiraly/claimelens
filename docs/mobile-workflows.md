@@ -7,8 +7,11 @@ Firebase Storage and billing are not required for this development setup.
 
 ## Claim lifecycle
 
-1. A client uploads PDF, JPEG, PNG, or DOCX evidence. Camera and gallery are available
-   on the new claim screen. Maximum: ten documents per claim, 10 MB per document.
+1. A client taps **Add documents** and chooses the camera, photos, or files.
+   The new claim screen shows selected files first and keeps **Continue** visible
+   at the bottom. Member, policy, date, and notes fields are under **Additional
+   details**. Help and **Save draft for later** are in the top bar.
+   Maximum: ten PDF, JPEG, PNG, or DOCX documents per claim, 10 MB per document.
 2. The API extracts document text. The client compares the source, confirms identity
    and payable document amounts, then submits the claim for review.
 3. An officer takes an unassigned review claim, or a supervisor/administrator assigns
@@ -69,7 +72,7 @@ The API writes document records, upload audit events, and the upload-complete fl
 in one checked Firestore transaction. OCR runs as a separate step afterward.
 The upload regression tests cover a delayed server reply, resetting progress on
 retry, document ownership, stale claim states, audit IDs, and cleanup after failure.
-On 20 December 2026, the suites passed 50 Flutter tests and 134 API tests, with eight
+On 20 December 2026, the suites passed 52 Flutter tests and 134 API tests, with eight
 API integration tests skipped. These checks do not measure live upload latency.
 
 `services/api/tests/test_workflow.py` checks role boundaries and state transitions.

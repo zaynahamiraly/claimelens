@@ -1,4 +1,4 @@
-// File purpose: Checks transfer progress, server saving, and upload retry indicators.
+// File purpose: Checks the compact claim form, document choices, upload stages, and retries.
 
 import 'dart:async';
 import 'dart:convert';
@@ -41,6 +41,7 @@ class _Picker extends FilePicker {
 // Hold the server response so the test can observe a slow save after transfer ends.
 class _UploadAdapter implements HttpClientAdapter {
   RequestOptions? uploadOptions;
+  RequestOptions? detailsOptions;
   Completer<ResponseBody> upload = Completer<ResponseBody>();
   final details = Completer<ResponseBody>();
   int uploads = 0;
@@ -52,6 +53,7 @@ class _UploadAdapter implements HttpClientAdapter {
       uploadOptions = options;
       return upload.future;
     }
+    detailsOptions = options;
     return details.future;
   }
 
@@ -65,35 +67,87 @@ Future<void> pumpRequests(WidgetTester tester) async {
   }
 }
 
-Future<_UploadAdapter> _startUpload(WidgetTester tester) async {
+// Share the real claim screen with controlled account and network services.
+Widget _app(ApiClient api, {double textScale = 1}) => MultiProvider(
+        providers: [
+          ChangeNotifierProvider(create: (_) => AuthProvider(api)),
+          ChangeNotifierProvider(create: (_) => ClaimsProvider(api)),
+        ],
+        child: MaterialApp(
+            builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(textScale)),
+                child: child!),
+            home: const NewClaimScreen()));
+
+Future<_UploadAdapter> _startUpload(WidgetTester tester,
+    {bool extraDetails = false}) async {
   FilePicker.platform = _Picker();
   final api = ApiClient();
   final adapter = _UploadAdapter();
   api.dio.httpClientAdapter = adapter;
-  await tester.pumpWidget(MultiProvider(providers: [
-    ChangeNotifierProvider(create: (_) => AuthProvider(api)),
-    ChangeNotifierProvider(create: (_) => ClaimsProvider(api)),
-  ], child: const MaterialApp(home: NewClaimScreen())));
-  final page = find
-      .descendant(of: find.byType(ListView), matching: find.byType(Scrollable))
-      .first;
-  await tester.scrollUntilVisible(find.text('PDF, Word, or image files'), 200,
-      scrollable: page);
-  await tester.tap(find.text('PDF, Word, or image files'));
+  await tester.pumpWidget(_app(api));
+  await tester.tap(find.text('Add documents'));
   await tester.pumpAndSettle();
-  await tester.scrollUntilVisible(find.text('Upload and extract'), 200,
-      scrollable: page);
-  await tester.tap(find.text('Upload and extract'));
+  expect(find.text('Take a photo'), findsOneWidget);
+  expect(find.text('Choose photos'), findsOneWidget);
+  await tester.tap(find.text('Choose files'));
+  await tester.pumpAndSettle();
+  expect(find.text('synthetic.pdf'), findsOneWidget);
+  if (extraDetails) {
+    await tester.tap(find.text('Additional details'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Member number'), 'MEMBER-42');
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(find.text('Continue'));
   await pumpRequests(tester);
   expect(adapter.uploadOptions, isNotNull);
   return adapter;
 }
 
 void main() {
+  for (final scale in [1.0, 2.0]) {
+    testWidgets(
+        'documents come first and Continue fits a small screen at scale $scale',
+        (tester) async {
+      tester.view.physicalSize = const Size(320, 800);
+      tester.view.devicePixelRatio = 1;
+      tester.view.padding = FakeViewPadding(bottom: 24);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPadding);
+      await tester.pumpWidget(_app(ApiClient(), textScale: scale));
+      await tester.pumpAndSettle();
+      final page = find
+          .descendant(
+              of: find.byType(ListView), matching: find.byType(Scrollable))
+          .first;
+      await tester.scrollUntilVisible(find.text('Add documents'), 120,
+          scrollable: page);
+      expect(find.text('Add documents'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+      await tester.scrollUntilVisible(find.text('Additional details'), 120,
+          scrollable: page);
+      expect(find.text('Additional details'), findsOneWidget);
+      expect(find.textContaining('OCR'), findsNothing);
+      expect(
+          tester
+              .widget<FilledButton>(
+                  find.widgetWithText(FilledButton, 'Continue'))
+              .onPressed,
+          isNull);
+      expect(tester.getBottomLeft(find.text('Continue')).dy,
+          lessThanOrEqualTo(776));
+      expect(tester.takeException(), isNull);
+    });
+  }
   testWidgets(
       'completed transfer shows an indeterminate save, then claim details',
       (tester) async {
-    final adapter = await _startUpload(tester);
+    final adapter = await _startUpload(tester, extraDetails: true);
     adapter.uploadOptions!.onSendProgress!(5, 10);
     await tester.pump();
     expect(find.text('Uploading documents 50%'), findsOneWidget);
@@ -129,6 +183,7 @@ void main() {
         }));
     await pumpRequests(tester);
     expect(find.text('Saving claim details...'), findsOneWidget);
+    expect(adapter.detailsOptions!.data['member_number'], 'MEMBER-42');
     expect(
         tester
             .widget<LinearProgressIndicator>(
@@ -147,12 +202,7 @@ void main() {
     await pumpRequests(tester);
     expect(find.byType(LinearProgressIndicator), findsNothing);
     adapter.upload = Completer<ResponseBody>();
-    await tester.scrollUntilVisible(find.text('Upload and extract'), 100,
-        scrollable: find
-            .descendant(
-                of: find.byType(ListView), matching: find.byType(Scrollable))
-            .first);
-    await tester.tap(find.text('Upload and extract'));
+    await tester.tap(find.text('Continue'));
     await pumpRequests(tester);
     expect(adapter.uploads, 2);
     expect(find.text('Preparing documents...'), findsOneWidget);

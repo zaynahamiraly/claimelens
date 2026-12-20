@@ -181,7 +181,7 @@ Comments explain file purpose, named tasks, and important workflow steps in simp
 | [mobile/claimlens_mobile/lib/screens/history_screen.dart](../mobile/claimlens_mobile/lib/screens/history_screen.dart) | Shows claims with search and status filters. |
 | [mobile/claimlens_mobile/lib/screens/information_response_screen.dart](../mobile/claimlens_mobile/lib/screens/information_response_screen.dart) | Lets a client answer a staff request and attach more documents. |
 | [mobile/claimlens_mobile/lib/screens/login_screen.dart](../mobile/claimlens_mobile/lib/screens/login_screen.dart) | Shows sign-in, password recovery, sign-up, and the development connection setting. |
-| [mobile/claimlens_mobile/lib/screens/new_claim_screen.dart](../mobile/claimlens_mobile/lib/screens/new_claim_screen.dart) | Collects claim details and files from the camera, photo library, or file picker. |
+| [mobile/claimlens_mobile/lib/screens/new_claim_screen.dart](../mobile/claimlens_mobile/lib/screens/new_claim_screen.dart) | Shows document-first claim entry with a source picker, collapsed extra details, and a fixed Continue action. |
 | [mobile/claimlens_mobile/lib/screens/password_recovery_screen.dart](../mobile/claimlens_mobile/lib/screens/password_recovery_screen.dart) | Requests a password reset email for an existing account. |
 | [mobile/claimlens_mobile/lib/screens/processing_screen.dart](../mobile/claimlens_mobile/lib/screens/processing_screen.dart) | Requests OCR processing and waits for the claim's processing result. |
 | [mobile/claimlens_mobile/lib/screens/profile_screen.dart](../mobile/claimlens_mobile/lib/screens/profile_screen.dart) | Shows account details and forms for profile, password, and preference changes. |
@@ -218,7 +218,7 @@ Comments explain file purpose, named tasks, and important workflow steps in simp
 | [mobile/claimlens_mobile/test/server_configuration_test.dart](../mobile/claimlens_mobile/test/server_configuration_test.dart) | Checks validation and saving of development API addresses. |
 | [mobile/claimlens_mobile/test/signup_navigation_test.dart](../mobile/claimlens_mobile/test/signup_navigation_test.dart) | Checks navigation between sign-in and client registration. |
 | [mobile/claimlens_mobile/test/staff_review_layout_test.dart](../mobile/claimlens_mobile/test/staff_review_layout_test.dart) | Checks staff review scrolling and validation of fields that move off screen. |
-| [mobile/claimlens_mobile/test/upload_progress_test.dart](../mobile/claimlens_mobile/test/upload_progress_test.dart) | Checks transfer progress, server-saving indicators, and resetting progress before an upload retry. |
+| [mobile/claimlens_mobile/test/upload_progress_test.dart](../mobile/claimlens_mobile/test/upload_progress_test.dart) | Checks compact claim entry, small-screen layouts, document choices, upload stages, extra details, and retries. |
 | [mobile/claimlens_mobile/test/workspace_navigation_test.dart](../mobile/claimlens_mobile/test/workspace_navigation_test.dart) | Checks role-specific workspace navigation and the options shown for each account. |
 
 ### Handwriting experiment code

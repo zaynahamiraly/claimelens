@@ -242,11 +242,11 @@
   },
   {
     "path": "mobile/claimlens_mobile/lib/screens/new_claim_screen.dart",
-    "lines": 360,
-    "sha256": "b989259a48b1844ec918e23c73a4f590b4501812b9c66dea355db5f9fa5b4f29",
+    "lines": 408,
+    "sha256": "34910d07751496b0c8ed056b510eddd896b8a06032163f72311aa0804004a9e9",
     "symbols": [
-      "`NewClaimScreen`: L21",
-      "`_NewClaimScreenState`: L28"
+      "`NewClaimScreen`: L23",
+      "`_NewClaimScreenState`: L30"
     ]
   },
   {
