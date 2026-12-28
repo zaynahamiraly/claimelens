@@ -4,7 +4,6 @@
 double? _number(dynamic value) =>
     value == null ? null : double.tryParse(value.toString());
 
-// Defines the claim summary used in this part of the app.
 class ClaimSummary {
   const ClaimSummary({
     required this.id,
@@ -19,13 +18,8 @@ class ClaimSummary {
     this.assignedTo,
   });
 
-  final String id;
-  final String reference;
-  final String patientName;
-  final String providerName;
+  final String id, reference, patientName, providerName, currency, status;
   final double? claimedAmount;
-  final String currency;
-  final String status;
   final int warningCount;
   final DateTime createdAt;
   final String? assignedTo;
@@ -44,7 +38,6 @@ class ClaimSummary {
       );
 }
 
-// Defines the extracted field used in this part of the app.
 class ExtractedField {
   const ExtractedField({
     required this.id,
@@ -55,11 +48,8 @@ class ExtractedField {
     this.documentId,
   });
 
-  final String id;
-  final String fieldName;
-  final String normalizedValue;
+  final String id, fieldName, normalizedValue, extractionMethod;
   final double confidence;
-  final String extractionMethod;
   final String? documentId;
 
   factory ExtractedField.fromJson(Map<String, dynamic> json) => ExtractedField(
@@ -72,7 +62,6 @@ class ExtractedField {
       );
 }
 
-// Defines the claim document used in this part of the app.
 class ClaimDocument {
   const ClaimDocument({
     required this.id,
@@ -95,23 +84,16 @@ class ClaimDocument {
     this.signedUrl,
   });
 
-  final String id;
-  final String originalName;
-  final String documentType;
-  final String mimeType;
+  final String id, originalName, documentType, mimeType;
   final String extractionStatus;
   final double? extractedAmount;
-  final String? extractedCurrency;
+  final String? extractedCurrency, confirmedCurrency, clientProposedCurrency;
   final double? confirmedAmount;
-  final String? confirmedCurrency;
   final double? clientProposedAmount;
-  final String? clientProposedCurrency;
   final bool clientReportedIncorrectAmount;
   final double? amountConfidence;
   final bool includeInTotal;
-  final String? duplicateOf;
-  final String? extractionNotes;
-  final String? signedUrl;
+  final String? duplicateOf, extractionNotes, signedUrl;
   final List<ExtractedField> fields;
 
   factory ClaimDocument.fromJson(Map<String, dynamic> json) => ClaimDocument(
@@ -133,14 +115,14 @@ class ClaimDocument {
         duplicateOf: json['duplicate_of'] as String?,
         extractionNotes: json['extraction_notes'] as String?,
         signedUrl: json['signed_url'] as String?,
-        fields: (json['fields'] as List<dynamic>? ?? const [])
-            .map(
-                (item) => ExtractedField.fromJson(item as Map<String, dynamic>))
-            .toList(),
+        // Read each field with a for loop. Missing fields give an empty list.
+        fields: [
+          for (final item in json['fields'] as List<dynamic>? ?? const [])
+            ExtractedField.fromJson(item as Map<String, dynamic>),
+        ],
       );
 }
 
-// Defines the claim details used in this part of the app.
 class ClaimDetails extends ClaimSummary {
   const ClaimDetails({
     required super.id,
@@ -182,22 +164,24 @@ class ClaimDetails extends ClaimSummary {
       createdAt: base.createdAt,
       assignedTo: base.assignedTo,
       availableActions: List<String>.from(json['available_actions'] ?? []),
-      informationRequests: (json['information_requests'] as List? ?? [])
-          .map((r) => Map<String, dynamic>.from(r as Map))
-          .toList(),
+      informationRequests: [
+        for (final request in json['information_requests'] as List? ?? [])
+          Map<String, dynamic>.from(request as Map),
+      ],
       workflow: Map<String, dynamic>.from(json['workflow'] as Map? ?? {}),
       information: Map<String, dynamic>.from(json['information'] as Map? ?? {}),
-      documents: (json['documents'] as List<dynamic>? ?? const [])
-          .map((item) => ClaimDocument.fromJson(item as Map<String, dynamic>))
-          .toList(),
-      auditEvents: (json['audit_events'] as List<dynamic>? ?? const [])
-          .map((item) => Map<String, dynamic>.from(item as Map))
-          .toList(),
+      documents: [
+        for (final item in json['documents'] as List<dynamic>? ?? const [])
+          ClaimDocument.fromJson(item as Map<String, dynamic>),
+      ],
+      auditEvents: [
+        for (final item in json['audit_events'] as List<dynamic>? ?? const [])
+          Map<String, dynamic>.from(item as Map),
+      ],
     );
   }
 }
 
-// Defines the dashboard data used in this part of the app.
 class DashboardData {
   const DashboardData({
     required this.total,
@@ -210,21 +194,17 @@ class DashboardData {
     this.actionRequired = const [],
     this.unassigned = 0,
   });
-  final int total;
-  final int processing;
-  final int reviewRequired;
-  final int verified;
-  final int failed;
+  final int total, processing, reviewRequired, verified, failed;
   final List<ClaimSummary> recent;
   final Map<String, int> byStatus;
   final List<ClaimSummary> actionRequired;
   final int unassigned;
 
   factory DashboardData.fromJson(Map<String, dynamic> json) => DashboardData(
-        actionRequired: (json['action_required_claims'] as List? ?? [])
-            .map((row) =>
-                ClaimSummary.fromJson(Map<String, dynamic>.from(row as Map)))
-            .toList(),
+        actionRequired: [
+          for (final row in json['action_required_claims'] as List? ?? [])
+            ClaimSummary.fromJson(Map<String, dynamic>.from(row as Map)),
+        ],
         unassigned: json['unassigned'] as int? ?? 0,
         byStatus: Map<String, int>.from(json['by_status'] as Map? ?? {}),
         total: json['total_claims'] as int,
@@ -232,13 +212,13 @@ class DashboardData {
         reviewRequired: json['review_required'] as int,
         verified: json['verified'] as int,
         failed: json['processing_failed'] as int,
-        recent: (json['recent_claims'] as List<dynamic>)
-            .map((item) => ClaimSummary.fromJson(item as Map<String, dynamic>))
-            .toList(),
+        recent: [
+          for (final item in json['recent_claims'] as List<dynamic>)
+            ClaimSummary.fromJson(item as Map<String, dynamic>),
+        ],
       );
 }
 
-// Defines the document confirmation used in this part of the app.
 class DocumentConfirmation {
   DocumentConfirmation({
     required this.document,
@@ -261,16 +241,13 @@ class DocumentConfirmation {
       };
 }
 
-// Defines the field correction used in this part of the app.
 class FieldCorrection {
   const FieldCorrection({
     required this.id,
     required this.label,
     required this.value,
   });
-  final String id;
-  final String label;
-  final String value;
+  final String id, label, value;
   // Turn the reviewed values into the field names expected by the API.
   Map<String, dynamic> toJson() => {'id': id, 'value': value};
 }

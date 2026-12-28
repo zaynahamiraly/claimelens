@@ -32,9 +32,15 @@ class _ClaimReviewScreenState extends State<ClaimReviewScreen> {
   bool busy = false;
   String? error;
 
-  double get total => widget.documents
-      .where((item) => item.include)
-      .fold(0, (sum, item) => sum + (item.amount ?? 0));
+  // Add only the documents the client chose to include in the claim.
+  double get total {
+    double amount = 0;
+    for (final document in widget.documents) {
+      if (document.include) amount += document.amount ?? 0;
+    }
+    return amount;
+  }
+
   String get currency =>
       widget.documents.firstWhere((item) => item.include).currency;
 
@@ -104,8 +110,8 @@ class _ClaimReviewScreenState extends State<ClaimReviewScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            ...widget.documents.map(
-              (item) => ListTile(
+            for (final item in widget.documents)
+              ListTile(
                 leading: Icon(
                   item.include
                       ? Icons.check_circle
@@ -119,7 +125,6 @@ class _ClaimReviewScreenState extends State<ClaimReviewScreen> {
                       : 'Not included in total',
                 ),
               ),
-            ),
             if (widget.fields.isNotEmpty) ...[
               const Divider(height: 24),
               Text(
@@ -128,13 +133,12 @@ class _ClaimReviewScreenState extends State<ClaimReviewScreen> {
                   context,
                 ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
               ),
-              ...widget.fields.map(
-                (field) => ListTile(
+              for (final field in widget.fields)
+                ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(field.label),
                   subtitle: Text(field.value),
                 ),
-              ),
             ],
             const Divider(height: 32),
             Wrap(

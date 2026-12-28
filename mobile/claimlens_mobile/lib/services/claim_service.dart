@@ -32,9 +32,10 @@ class ClaimService {
         if (status != null && status.isNotEmpty) 'status': status,
       },
     );
-    return response.data!
-        .map((item) => ClaimSummary.fromJson(item as Map<String, dynamic>))
-        .toList();
+    return [
+      for (final item in response.data!)
+        ClaimSummary.fromJson(item as Map<String, dynamic>),
+    ];
   }
 
   // Upload the selected files and claim information as a new draft.
@@ -108,8 +109,8 @@ class ClaimService {
       data: {
         'patient_name': patient,
         'provider_name': provider,
-        'documents': documents.map((document) => document.toJson()).toList(),
-        'fields': fields.map((field) => field.toJson()).toList(),
+        'documents': [for (final document in documents) document.toJson()],
+        'fields': [for (final field in fields) field.toJson()],
       },
     );
     return response.data!['status'] as String;

@@ -35,7 +35,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     _load();
   }
 
-  // Reload claims using the entered search text and selected status.
+  // Reload matches. Only the latest search can update the list.
   Future<void> _load() async {
     final current = ++generation;
     setState(() {
@@ -52,10 +52,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
         'limit': 200
       });
       if (mounted && current == generation) {
-        setState(() => claims = result.data!
-            .map((r) =>
-                ClaimSummary.fromJson(Map<String, dynamic>.from(r as Map)))
-            .toList());
+        setState(() => claims = [
+              for (final row in result.data!)
+                ClaimSummary.fromJson(Map<String, dynamic>.from(row as Map)),
+            ]);
       }
     } catch (exception) {
       if (mounted && current == generation) {
@@ -115,8 +115,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     items: [
                       const DropdownMenuItem(
                           value: '', child: Text('All statuses')),
-                      ...claimStatuses.map((v) => DropdownMenuItem(
-                          value: v, child: Text(friendlyLabel(v))))
+                      for (final status in claimStatuses)
+                        DropdownMenuItem(
+                            value: status, child: Text(friendlyLabel(status)))
                     ],
                     onChanged: (v) {
                       setState(() => status = v == '' ? null : v);
@@ -171,9 +172,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                     SizedBox(height: 12),
                                     Text('No claims match your filters.')
                                   ]))),
-                        ...claims.map((claim) => Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: ClaimCard(claim: claim))),
+                        for (final claim in claims)
+                          Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: ClaimCard(claim: claim)),
                         if (claims.length == 200)
                           const Text(
                               'Showing the latest 200 matches. Use search and filters to narrow the list.'),
