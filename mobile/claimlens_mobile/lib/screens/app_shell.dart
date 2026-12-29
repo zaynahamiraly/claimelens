@@ -128,6 +128,7 @@ class _AppShellState extends State<AppShell> {
                   : pages[i] ?? const SizedBox.shrink())),
       floatingActionButton: client && index < 2
           ? FloatingActionButton.extended(
+              heroTag: 'new-claim',
               onPressed: () async {
                 await Navigator.push(context,
                     MaterialPageRoute(builder: (_) => const NewClaimScreen()));

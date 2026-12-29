@@ -70,6 +70,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       if (role == 'client') {
+        // The hidden Chats tab also has a floating button; its animation tag must be different.
+        final buttons = tester.widgetList<FloatingActionButton>(
+            find.byType(FloatingActionButton, skipOffstage: false));
+        final tags = buttons.map((button) => button.heroTag).toList();
+        expect(tags.toSet().length, tags.length);
+        await tester.tap(find.text('New claim'));
+        await tester.pumpAndSettle();
+        expect(find.text('Add your documents'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
         expect(find.text('Review'), findsNothing);
         await tester.tap(find.text('Account'));
         await tester.pumpAndSettle();

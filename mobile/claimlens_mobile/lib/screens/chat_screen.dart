@@ -215,6 +215,7 @@ class _ChatInboxScreenState extends State<ChatInboxScreen>
           )),
       floatingActionButton: client
           ? FloatingActionButton.extended(
+              heroTag: 'new-conversation',
               onPressed: creating ? null : start,
               icon: creating
                   ? const SizedBox.square(
